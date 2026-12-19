@@ -1,0 +1,85 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+credentials*.json
+secrets/
+
+# JavaScript / TypeScript
+node_modules/
+.next/
+out/
+.turbo/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+
+# Build, tests, and logs
+build/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.log
+logs/
+.cache/
+
+# Django local artifacts (keep migrations tracked)
+*.sqlite3
+*.sqlite3-journal
+backend/staticfiles/
+backend/media/
+
+# Firmware generated artifacts
+.pio/
+.pioenvs/
+.piolibdeps/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/managed_components/
+*.bin
+*.elf
+*.hex
+*.map
+
+# Vision datasets, recordings, and generated models
+vision/data/
+vision/datasets/
+vision/recordings/
+vision/runs/
+vision/weights/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.tflite
+
+# Local infrastructure and backups
+.docker-data/
+*.dump
+*.sql.gz
+
+# Editors and operating systems
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
