@@ -1,0 +1,23 @@
+{% extends "passenger/base.html" %}
+{% block title %}Your profile | SmartTransit BD{% endblock %}
+{% block content %}
+<div class="account-shell">
+  <header class="account-header">
+    <span class="wordmark">SmartTransit BD</span>
+    <form action="{% url 'accounts:logout' %}" method="post">
+      {% csrf_token %}<button class="button button-secondary" type="submit">Sign out</button>
+    </form>
+  </header>
+  <section class="account-panel" aria-labelledby="profile-title">
+    <h1 id="profile-title">Your profile</h1>
+    <p class="muted">Your SmartTransit BD account information.</p>
+    <dl class="profile-details">
+      <dt>Name</dt><dd>{{ profile_user.name }}</dd>
+      <dt>Email</dt><dd>{{ profile_user.email }}</dd>
+      <dt>Phone</dt><dd>{{ profile_user.phone|default:"Not provided" }}</dd>
+      <dt>Role</dt><dd>{{ profile_user.get_role_display }}</dd>
+      <dt>Joined</dt><dd>{{ profile_user.created_at|date:"j F Y" }}</dd>
+    </dl>
+  </section>
+</div>
+{% endblock %}

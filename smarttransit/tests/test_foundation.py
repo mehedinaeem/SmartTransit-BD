@@ -8,7 +8,7 @@ from django.urls import Resolver404, resolve, reverse
 
 
 class FoundationTests(SimpleTestCase):
-    def test_domain_apps_are_registered_and_have_no_models(self):
+    def test_domain_apps_are_registered_with_expected_models(self):
         names = (
             "accounts", "vehicles", "routes", "trips", "bookings", "tickets",
             "occupancy", "devices", "alerts", "community", "dashboard",
@@ -17,7 +17,11 @@ class FoundationTests(SimpleTestCase):
             with self.subTest(app=name):
                 config = apps.get_app_config(name)
                 self.assertEqual(config.name, f"apps.{name}")
-                self.assertEqual(list(config.get_models()), [])
+                expected = {
+                    "accounts": ["User"], "vehicles": ["Vehicle", "Seat"],
+                    "devices": ["Device"], "routes": ["Route", "Stop"], "trips": ["Trip"],
+                }.get(name, [])
+                self.assertEqual([model.__name__ for model in config.get_models()], expected)
 
     def test_postgis_is_the_database_backend(self):
         self.assertEqual(
@@ -34,7 +38,7 @@ class FoundationTests(SimpleTestCase):
         for asset in ("css/site.css", "js/site.js"):
             self.assertIsNotNone(finders.find(asset))
 
-    def test_only_admin_is_mounted(self):
+    def test_admin_is_mounted_and_business_routes_are_absent(self):
         self.assertEqual(reverse("admin:index"), "/admin/")
         for url in ("/", "/app/", "/operator/", "/api/v1/vehicles/location/"):
             with self.subTest(url=url), self.assertRaises(Resolver404):

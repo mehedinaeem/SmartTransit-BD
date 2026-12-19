@@ -4,7 +4,7 @@ A Django-only intelligent public transport platform for Bangladesh, integrating 
 
 ## Current scope
 
-This is a new project foundation, written from scratch. It includes environment-specific settings, eleven empty Django apps, template/static placeholders, Django Admin, and infrastructure configuration. It does not implement passenger or operator features, APIs, WebSocket consumers, database models, hardware firmware, inference, or background tasks.
+This is a new project foundation, written from scratch. It includes environment-specific settings, eleven domain apps, a custom email-based User model, session login/logout, a read-only profile, role permissions, Django Admin, and infrastructure configuration. Vehicle, Seat, Device, Route, Stop, and Trip models are implemented with constraints and Admin support; booking, occupancy, reporting, and other workflows remain future work. It includes infrastructure-only health, OpenAPI schema, and Swagger documentation endpoints. It does not implement booking/tracking workflows, transport APIs, WebSocket consumers, hardware firmware, inference, or background tasks.
 
 There is no separate frontend or backend application and no Node.js, npm, or JavaScript build step.
 
@@ -48,12 +48,13 @@ smarttransit/
 ├── vision/
 ├── docs/ARCHITECTURE.md
 ├── tests/
+├── docker-compose.yml
 ├── requirements.in
 ├── requirements.txt
 └── .env.example
 ```
 
-Each app contains an AppConfig, empty migrations package, and model/view/admin/test/URL placeholders. Only `/admin/` is mounted. The root and business URLs deliberately return 404.
+The accounts, vehicles, devices, routes, and trips apps contain models and initial migrations. Other domain apps retain their placeholders. `/accounts/login/`, `/accounts/logout/`, `/app/profile/`, `/admin/`, `/api/health/`, `/api/schema/`, and `/api/docs/` are mounted. The root and business URLs deliberately return 404.
 
 ## Local setup
 
@@ -63,7 +64,7 @@ Use Python 3.11 or newer. The resolved dependency set is verified with Python 3.
 sudo apt install python3-venv libgeos-c1t64 libgdal-dev libpq-dev
 ```
 
-Package names vary by distribution; some releases name the GEOS package `libgeos-c1v5`. PostgreSQL with the PostGIS extension and Redis must be provisioned separately for database and queue operations. A system check does not start or provision them.
+Package names vary by distribution; some releases name the GEOS package `libgeos-c1v5`. The development Compose file provisions PostgreSQL/PostGIS and Redis; Django continues to run on the host. See [DATABASE.md](docs/DATABASE.md) for prerequisites and service startup. A system check does not start or provision them.
 
 From this directory:
 
@@ -72,27 +73,59 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 cp .env.example .env
+# Edit .env: set DJANGO_SECRET_KEY and POSTGRES_PASSWORD to separate generated values.
+python -c 'import secrets; print(secrets.token_urlsafe(64))'
 python manage.py check
-python manage.py test tests
+# Database-free checks; account and transport persistence tests need PostGIS:
+python manage.py test tests.test_foundation tests.test_configuration tests.test_model_validation
 ```
 
-Edit `.env` with local database credentials before using database-backed commands. `python-dotenv` loads this directory's `.env` without overriding existing process environment values. Do not commit `.env`.
+Set `DJANGO_SECRET_KEY` in `.env` before running any Django command; a blank or missing secret is rejected. Set `POSTGRES_PASSWORD` before running any Django command or starting Compose; for an existing database it must match its actual password. `DJANGO_DEBUG` is parsed as a boolean, so `False` disables development debug mode. `python-dotenv` loads this directory's `.env` without overriding existing process environment values. Do not commit `.env`.
 
 `requirements.in` holds intentional dependency ranges; `requirements.txt` pins the resolved direct and transitive packages. To update the lock using the optional Python-based `uv` tool, run `uv pip compile requirements.in -o requirements.txt` in the intended Python environment, then review and test the changes.
 
 ## Database and Redis
 
-Both development and production use `django.contrib.gis.db.backends.postgis`; there is no SQLite fallback. Configure `POSTGRES_*` values in `.env`. Provision a database owned by the application role, and have an authorized database administrator enable `CREATE EXTENSION IF NOT EXISTS postgis;` in that database.
+Both development and production use `django.contrib.gis.db.backends.postgis`; there is no SQLite fallback. Configure `POSTGRES_*` values in `.env`. From this directory, start the development services and verify the spatial database through Django:
 
-No application migrations are generated or applied in this stage. Define the custom user model and set `AUTH_USER_MODEL` in the accounts/model stage **before the first database migration**. The current built-in user configuration is only Django's foundation default, not a finalized account design.
+```bash
+docker compose config --quiet
+docker compose up -d --wait --wait-timeout 120
+python manage.py check
+python manage.py check_postgis
+```
 
-Once the database and initial model design are ready, the later setup stage will run migrations, create an admin user, and start the server. Starting `runserver` now requires a reachable database for migration checks; the system check and foundation tests do not.
+PostgreSQL/PostGIS is published on loopback port 5432 and Redis on loopback port 6379. Named volumes retain database and Redis data. The PostGIS image enables the extension in the initial database. The development bootstrap account is an administrative role, not a production application role.
 
-Redis URLs use database 0 for Channels and database 1 for Celery. These are logical namespaces, not independent reliability or security boundaries. Configure separate instances if production policies require isolation.
+See [DATABASE.md](docs/DATABASE.md) for environment setup, health checks, persistence, troubleshooting, and spatial query conventions. No manual Python geographic distance calculations are used.
+
+`AUTH_USER_MODEL` points to `accounts.User`. Initial migrations are committed for accounts, vehicles/seats, devices, routes/stops, and trips. After starting PostgreSQL/PostGIS, apply migrations and create the first administrator:
+
+```bash
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py test tests
+```
+
+No default accounts or sample vehicles/routes are seeded. The full test suite requires a reachable database; the system check and foundation/configuration tests do not. See [ACCOUNTS.md](docs/ACCOUNTS.md) for authentication and permissions and [MODELS.md](docs/MODELS.md) for model fields, constraints, status choices, device-key provisioning, spatial validation, and deferred cross-record rules.
+
+`REDIS_URL` is required and is used by both Channels and Celery by default. Optional `CHANNEL_REDIS_URL` and `CELERY_BROKER_URL` overrides can separate them. Redis URLs are validated and have no hardcoded fallback. Logical Redis database numbers are namespaces, not independent reliability or security boundaries; use separate instances when required.
+
+## API infrastructure
+
+- `GET /api/health/` returns exactly `{"django": "ok"}` as JSON, without authentication or database/Redis queries. This is a liveness response, not an infrastructure readiness check.
+- `GET /api/schema/` serves the OpenAPI document; add `?format=json` for JSON.
+- `GET /api/docs/` serves Swagger UI using locally installed `drf-spectacular-sidecar` assets. No CDN or JavaScript build step is required.
+
+These infrastructure endpoints are intentionally public. Future transport APIs remain authenticated by default. Review documentation access policy when adding those APIs. CORS applies only to `/api/`, with an explicit origin allowlist; session authentication still enforces CSRF on unsafe authenticated requests.
+
+In development, Django serves media under `/media/` only when `DJANGO_DEBUG=True`. In production, serve `STATIC_ROOT` and `MEDIA_ROOT` through properly configured infrastructure; user uploads must not execute as code. `STATICFILES_DIRS` contains authored assets, separate from collected static files.
+
+Validate the API schema with `python manage.py spectacular --validate --fail-on-warn`.
 
 ## Runtime entry points
 
-After database provisioning and the initial model/migration stage:
+After database provisioning and applying the initial account migration:
 
 ```bash
 python manage.py runserver
@@ -108,7 +141,7 @@ HTTP runs through Django. ASGI also includes origin validation and session-auth 
 
 Set `DJANGO_SETTINGS_MODULE=config.settings.production`, a strong `DJANGO_SECRET_KEY` of at least 50 characters, explicit `DJANGO_ALLOWED_HOSTS`, and a nonempty `POSTGRES_PASSWORD`. Generate a secret with `python -c 'import secrets; print(secrets.token_urlsafe(64))'` and store it outside source control.
 
-Production disables debug mode, requires HTTPS, enables secure cookies and HSTS, and defaults database TLS to `verify-full`. If using a reverse proxy, configure trusted forwarding headers only after establishing the trust boundary. Configure PostgreSQL certificates and the applicable SSL mode with your infrastructure team. Do not carry local example credentials or the development `POSTGRES_SSLMODE=prefer` setting into production.
+Production always disables debug mode, regardless of `DJANGO_DEBUG`, requires HTTPS, enables secure cookies and HSTS, and defaults database TLS to `verify-full`. If using a reverse proxy, configure trusted forwarding headers only after establishing the trust boundary. Configure PostgreSQL certificates and the applicable SSL mode with your infrastructure team. Do not carry local example credentials or the development `POSTGRES_SSLMODE=prefer` setting into production.
 
 Run `python manage.py check --deploy --settings=config.settings.production` with real environment configuration before deployment. Static assets will need `python manage.py collectstatic --noinput` and an appropriate static-file server. This scaffold does not provide a completed production deployment.
 

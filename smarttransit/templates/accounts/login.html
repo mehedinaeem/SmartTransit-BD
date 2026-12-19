@@ -1,0 +1,24 @@
+{% extends "base/base.html" %}
+{% block title %}Sign in | SmartTransit BD{% endblock %}
+{% block content %}
+<div class="account-shell">
+  <header class="account-header"><span class="wordmark">SmartTransit BD</span></header>
+  <section class="account-panel" aria-labelledby="login-title">
+    <h1 id="login-title">Sign in</h1>
+    <p class="muted">Use your email and password to access your account.</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+      <div class="form-field">
+        {{ field.label_tag }}
+        {{ field }}
+        {{ field.errors }}
+      </div>
+      {% endfor %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button class="button" type="submit">Sign in</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

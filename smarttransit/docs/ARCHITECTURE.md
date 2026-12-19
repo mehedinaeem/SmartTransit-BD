@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This is a newly written Django-only foundation. All domain apps are empty. No business features, models, migrations, API endpoints, live feeds, or hardware integrations are implemented.
+This is a newly written Django-only foundation. The accounts app provides the custom User, initial migration, session login/logout, profile, and reusable role/ownership/scope permissions. Vehicle, Seat, Device, Route, Stop, and Trip models now provide the transport data foundation. Booking flows, live feeds, and hardware integrations are not implemented. See [MODELS.md](MODELS.md) for the schema and constraints. Infrastructure endpoints provide Django liveness, the OpenAPI schema, and locally served Swagger UI.
 
 Hardware context supplied by the project owner: the GPS/GNSS prototype is completed, cellular transmission works, computer vision is in training/testing, Raspberry Pi integration is in progress, and full production deployment is incomplete. No previous hardware or application code is imported into this repository; these statuses are context, not verified capabilities of this scaffold.
 
@@ -51,31 +51,31 @@ These are planned runtime flows. The foundation currently wires the components b
 | `vision/` | New Raspberry Pi inference and calibration code |
 | `tests/` | Cross-cutting foundation and later integration tests |
 
-App URL modules are placeholders and are not mounted. The only current route is Django Admin. An empty root response is intentional; passenger/operator screens will be introduced in their own stages.
+The accounts URL module is mounted for session login/logout and `/app/profile/`. Other app URL modules remain placeholders. Infrastructure routes are Django Admin, `/api/health/`, `/api/schema/`, and `/api/docs/`. An empty root response is intentional; passenger/operator screens will be introduced in their own stages.
 
 ## Settings and infrastructure
 
 - `base.py` holds common configuration, environment loading, PostGIS, DRF, Channels, Celery, and static/template paths.
-- `development.py` enables local debugging with a clearly development-only secret fallback.
+- `development.py` reads the typed `DJANGO_DEBUG` flag. Every environment requires `DJANGO_SECRET_KEY`; there is no built-in secret fallback. `python-dotenv` loads project `.env` values without replacing process environment values.
 - `production.py` rejects missing or weak secrets, missing explicit hosts, and missing database credentials. It enables HTTPS protections and defaults database TLS to certificate verification.
 - Development and production both target PostgreSQL/PostGIS. Native GEOS/GDAL libraries and database provisioning are infrastructure prerequisites, not Python-only dependencies.
-- Redis databases separate Channels and Celery namespaces. Choose memory, persistence, and eviction policies deliberately before deployment; use separate instances when necessary.
+- `REDIS_URL` configures Channels and Celery by default, with optional `CHANNEL_REDIS_URL` and `CELERY_BROKER_URL` overrides. No Redis URL is hardcoded in settings. Choose memory, persistence, and eviction policies deliberately before deployment; use separate instances when necessary.
 - Celery accepts JSON and does not store results by default. No background work is scheduled in this stage.
 - Database timestamps will be timezone-aware; use UTC storage and `Asia/Dhaka` presentation conventions.
 
-`manage.py check` validates Django configuration without proving that PostgreSQL, PostGIS, Redis, certificates, or devices are operational. Connectivity and extension checks belong to the next stage.
+`manage.py check` validates Django configuration without proving that PostgreSQL, PostGIS, Redis, certificates, or devices are operational. The development Compose setup supplies PostgreSQL/PostGIS and Redis without containerizing Django. Run `python manage.py check_postgis` to verify the configured Django connection, extension, geography distances, and radius queries. The command is read-only and independent of application migrations. See [DATABASE.md](DATABASE.md).
 
 ## Web presentation plan
 
 Django Templates will render the initial page and preserve normal form and link behavior. HTMX will enhance partial updates; Alpine.js will handle small local interactions; vanilla JavaScript will handle maps and live events. Bootstrap 5 and restrained custom CSS will provide responsive layouts, with mobile-first passenger pages and responsive desktop-oriented operator pages.
 
-Leaflet will render OpenStreetMap-based maps; Chart.js will render actual operational aggregates. Before adding these libraries, pin versions, vendor browser distributions locally, preserve license notices, and document updates. Select a tile provider and comply with its attribution and usage terms. No browser libraries or production charts are introduced in this foundation.
+Leaflet will render OpenStreetMap-based maps; Chart.js will render actual operational aggregates. Before adding these libraries, pin versions, vendor browser distributions locally, preserve license notices, and document updates. Select a tile provider and comply with its attribution and usage terms. No transport UI libraries or production charts are introduced in this foundation. Swagger UI assets are installed locally using drf-spectacular-sidecar.
 
 ## Data and security plans
 
 The web interface will use Django sessions and CSRF protections. DRF defaults to authenticated session access; CORS is denied unless origins are explicitly configured. Device authentication must be separate from passenger/operator accounts. Any future token-based API authentication needs a defined client and credential lifecycle before introduction.
 
-Before the first migration, introduce the custom user model in `accounts` and configure `AUTH_USER_MODEL`. Then define vehicle/device identity, route geometry, trips, seats, and booking constraints. PostgreSQL will be the durable source of truth; Redis must not be the only copy of accepted telemetry or bookings.
+`AUTH_USER_MODEL` is configured as `accounts.User` before the first migration. The initial account migration is committed, with role/flag consistency and case-insensitive email uniqueness constraints. [ACCOUNTS.md](ACCOUNTS.md) defines session authentication and the permission policy. Vehicle/device identity, spatial stops, trips, and physical seats are now modeled with database constraints. Booking/reservation constraints and operator assignment relationships remain future work. PostgreSQL will be the durable source of truth; Redis must not be the only copy of accepted telemetry or bookings.
 
 Future telemetry must record GNSS capture time and server receipt time separately, validate coordinates and measurement quality, and handle duplicates, offline replay, stale updates, and device-to-vehicle authorization. Nearby queries must use PostGIS spatial queries rather than scanning all vehicles in Python.
 
@@ -87,8 +87,8 @@ Seat state and booking decisions will be authoritative in Django, combining manu
 
 | Phase | Deliverable | Validation gate |
 | --- | --- | --- |
-| 1. Foundation | This project, empty apps, settings and docs | Django system check passes; foundation tests pass; no application models or business routes |
-| 2. Infrastructure | PostgreSQL/PostGIS and Redis provisioned | Spatial extension/query and Redis connectivity verified against the intended environment |
+| 1. Foundation | This project, empty apps, settings and docs | Django system check passes; foundation tests pass; transport view/API routes are still absent; health/schema/docs endpoint tests pass |
+| 2. Infrastructure | Development PostGIS/Redis Compose configuration and a read-only spatial verification command | Spatial extension/query and Redis connectivity verified against the intended environment |
 | 3. Models | Custom user first, then reviewed domain schema | Initial migrations reviewed and applied on a clean database; constraints tested |
 | 4. Templates | Passenger/operator layouts and local browser assets | Responsive and accessible pages with real empty states; no invented operational data |
 | 5. Live location | Device-authenticated GPS API, Channels, maps, nearby search | Invalid, replayed, stale and unauthorized inputs tested; PostGIS query behavior and reconnects verified |
@@ -97,11 +97,11 @@ Seat state and booking decisions will be authoritative in Django, combining manu
 | 8. Operations | Reports, moderation, permissions, alerts, analytics | Authorization and privacy tests; charts use only available records |
 | 9. Deployment | Field integration, monitoring, recovery and release process | Representative field tests, load tests, database restore, deployment checks and release approval |
 
-At every implemented stage, run `python manage.py check`, applicable migration checks, and the relevant test suite. Database-dependent checks require the provisioned PostGIS database. No database is created or migrated in this foundation stage.
+At every implemented stage, run `python manage.py check`, applicable migration checks, and the relevant test suite. Database-dependent checks require the provisioned PostGIS database. Migration execution requires the configured PostGIS service. Do not treat a generated migration as proof it has been applied.
 
 ## Open decisions
 
-- Domain vocabulary, custom account identifiers, operator boundaries and access roles.
+- Transport domain vocabulary, operator assignment relationships and scope boundaries; the account role policy is defined in ACCOUNTS.md.
 - Runtime infrastructure versions, deployment topology, TLS termination and secret management.
 - Device provisioning, connectivity sharing, power constraints and update recovery.
 - Sampling rates, freshness thresholds, replay guarantees and retention limits.

@@ -17,3 +17,23 @@ body {
 }
 .skip-link { position: absolute; top: -5rem; left: 1rem; }
 .skip-link:focus { top: 1rem; padding: .5rem 1rem; background: var(--surface); }
+
+.account-shell { max-width: 46rem; margin: 0 auto; padding: 1rem; }
+.account-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 0 2rem; }
+.wordmark { color: var(--navy); font-size: 1.1rem; font-weight: 700; }
+.account-panel { background: var(--surface); padding: clamp(1.25rem, 4vw, 2rem); border: 1px solid #dfe4ec; border-radius: .375rem; }
+.account-panel h1 { margin: 0 0 .5rem; font-size: 1.5rem; }
+.muted { color: var(--muted); }
+.form-field { display: grid; gap: .375rem; margin: 1rem 0; }
+.form-field input { width: 100%; min-height: 2.75rem; padding: .625rem; border: 1px solid #98a2b3; border-radius: .25rem; font: inherit; }
+.button { min-height: 2.75rem; padding: .625rem 1rem; color: var(--surface); background: var(--navy); border: 1px solid var(--navy); border-radius: .25rem; cursor: pointer; font: inherit; }
+.button-secondary { background: var(--surface); color: var(--navy); }
+:where(input, button, a):focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.errorlist { padding-left: 1.25rem; color: #b42318; }
+.profile-details { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(0, 3fr); gap: 1rem; margin-top: 1.5rem; }
+.profile-details dt { color: var(--muted); }
+.profile-details dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 24rem) {
+  .profile-details { grid-template-columns: minmax(0, 1fr); gap: .375rem; }
+  .profile-details dd { margin-bottom: .75rem; }
+}
