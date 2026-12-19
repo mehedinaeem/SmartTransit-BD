@@ -1,0 +1,1 @@
+"""Trips admin placeholder; business features are not implemented."""

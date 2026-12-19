@@ -1,0 +1,13 @@
+# Django 5.2 LTS with Python 3.14 support.
+Django>=5.2.8,<5.3
+djangorestframework>=3.16,<4
+channels>=4.3,<5
+channels-redis>=4.3,<5
+daphne>=4.2,<5
+psycopg[binary]>=3.2.10,<4
+redis>=6.4,<8
+celery[redis]>=5.6,<6
+django-cors-headers>=4.9,<5
+django-filter>=25.2,<26
+drf-spectacular>=0.28,<1
+python-dotenv>=1.1,<2

@@ -1,5 +1,0 @@
-# Local development orchestration scaffold.
-# Planned services: frontend, backend ASGI, Celery worker, PostgreSQL/PostGIS,
-# and Redis. Add pinned images, health checks, and environment configuration
-# during platform setup. This file does not start application services yet.
-services: {}
