@@ -1,9 +1,16 @@
 """Fleet assets and physical seat layouts."""
 import uuid
+from decimal import Decimal
 
-from django.core.validators import MinValueValidator
+from django.contrib.gis.db.models import PointField
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
+from django.utils import timezone
+
+from apps.routes.validators import validate_wgs84_point
+
+from .validators import validate_aware_timestamp
 
 
 class Vehicle(models.Model):
@@ -57,3 +64,67 @@ class Seat(models.Model):
 
     def __str__(self):
         return f"{self.vehicle.vehicle_code} / {self.seat_code}"
+
+
+class VehicleLocation(models.Model):
+    """A historical GNSS sample; device capture and server receipt are distinct."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    # The vehicle-leading composite indexes cover foreign-key lookups too.
+    vehicle = models.ForeignKey(
+        Vehicle, on_delete=models.PROTECT, related_name="locations", db_index=False,
+    )
+    location = PointField(
+        srid=4326, geography=True, spatial_index=True, validators=[validate_wgs84_point],
+    )
+    speed_kmh = models.DecimalField(
+        max_digits=6, decimal_places=2, validators=[MinValueValidator(Decimal("0"))],
+    )
+    heading = models.DecimalField(
+        max_digits=5, decimal_places=2,
+        validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("359.99"))],
+    )
+    satellites = models.PositiveSmallIntegerField(null=True, blank=True)
+    hdop = models.DecimalField(
+        max_digits=6, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0"))],
+    )
+    gps_fix = models.BooleanField(default=False)
+    gps_timestamp = models.DateTimeField(
+        db_index=True, validators=[validate_aware_timestamp],
+        help_text="Capture time reported by the GNSS hardware, including its UTC offset.",
+    )
+    received_at = models.DateTimeField(
+        default=timezone.now, editable=False, db_index=True, validators=[validate_aware_timestamp],
+        help_text="Server-controlled packet receipt time; never copied from GNSS time.",
+    )
+
+    class Meta:
+        ordering = ["-gps_timestamp", "-received_at", "-id"]
+        indexes = [
+            models.Index(
+                fields=["vehicle", "-gps_timestamp", "-received_at", "-id"],
+                name="gps_vehicle_latest_idx",
+            ),
+            models.Index(
+                fields=["vehicle", "-gps_timestamp", "-received_at", "-id"],
+                condition=models.Q(gps_fix=True), name="gps_vehicle_fix_latest_idx",
+            ),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(speed_kmh__gte=0, speed_kmh__lte=Decimal("9999.99")),
+                name="gps_speed_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(heading__gte=0, heading__lt=360), name="gps_heading_valid",
+            ),
+            models.CheckConstraint(
+                condition=(models.Q(hdop__isnull=True)
+                           | models.Q(hdop__gte=0, hdop__lte=Decimal("9999.99"))),
+                name="gps_hdop_valid",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.vehicle_id} / {self.gps_timestamp}"

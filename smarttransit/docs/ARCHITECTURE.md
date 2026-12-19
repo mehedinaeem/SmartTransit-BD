@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This is a newly written Django-only foundation. The accounts app provides the custom User, initial migration, session login/logout, profile, and reusable role/ownership/scope permissions. Vehicle, Seat, Device, Route, Stop, and Trip models now provide the transport data foundation. Booking flows, live feeds, and hardware integrations are not implemented. See [MODELS.md](MODELS.md) for the schema and constraints. Infrastructure endpoints provide Django liveness, the OpenAPI schema, and locally served Swagger UI.
+This is a newly written Django-only foundation. The accounts app provides the custom User, initial migration, session login/logout, profile, and reusable role/ownership/scope permissions. Vehicle, Seat, Device, Route, Stop, Trip, and VehicleLocation models now provide the transport data foundation. [GPS.md](GPS.md) documents separate GNSS/server timestamps, indexed latest-position reads, stale detection, and monotonic device last-seen updates. Booking flows, live feeds, and hardware integrations are not implemented. See [MODELS.md](MODELS.md) for the schema and constraints. Infrastructure endpoints provide Django liveness, the OpenAPI schema, and locally served Swagger UI.
 
 Hardware context supplied by the project owner: the GPS/GNSS prototype is completed, cellular transmission works, computer vision is in training/testing, Raspberry Pi integration is in progress, and full production deployment is incomplete. No previous hardware or application code is imported into this repository; these statuses are context, not verified capabilities of this scaffold.
 
@@ -77,7 +77,7 @@ The web interface will use Django sessions and CSRF protections. DRF defaults to
 
 `AUTH_USER_MODEL` is configured as `accounts.User` before the first migration. The initial account migration is committed, with role/flag consistency and case-insensitive email uniqueness constraints. [ACCOUNTS.md](ACCOUNTS.md) defines session authentication and the permission policy. Vehicle/device identity, spatial stops, trips, and physical seats are now modeled with database constraints. Booking/reservation constraints and operator assignment relationships remain future work. PostgreSQL will be the durable source of truth; Redis must not be the only copy of accepted telemetry or bookings.
 
-Future telemetry must record GNSS capture time and server receipt time separately, validate coordinates and measurement quality, and handle duplicates, offline replay, stale updates, and device-to-vehicle authorization. Nearby queries must use PostGIS spatial queries rather than scanning all vehicles in Python.
+GPS history now records GNSS capture time and server receipt time separately and validates coordinates and measurements. Latest-position reads handle out-of-order capture times and a bounded future-clock tolerance. Future ingress must enforce event idempotency, offline replay contracts, authenticated device-to-vehicle association, and server-controlled receipt times. Nearby queries must use PostGIS spatial queries rather than scanning all vehicles in Python.
 
 Vision processing should stay on the Raspberry Pi and send minimum required seat observations with confidence, timestamp, and model/calibration versions. Do not retain raw passenger video by default. Collection, access, and retention rules must precede any training-data capture.
 

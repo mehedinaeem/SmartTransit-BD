@@ -28,6 +28,16 @@ def env_list(name, default=""):
     return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
 
 
+def env_int(name, default, *, minimum=0):
+    try:
+        value = int(os.getenv(name, str(default)))
+    except ValueError:
+        raise ImproperlyConfigured(f"{name} must be an integer.") from None
+    if value < minimum:
+        raise ImproperlyConfigured(f"{name} must be at least {minimum}.")
+    return value
+
+
 def env_redis_url(name, default=None):
     value = os.getenv(name, default)
     if not value:

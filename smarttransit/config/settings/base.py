@@ -4,7 +4,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from .environment import env_bool, env_list, env_redis_url, env_required
+from .environment import env_bool, env_int, env_list, env_redis_url, env_required
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 load_dotenv(BASE_DIR / ".env", override=False)
@@ -107,6 +107,9 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+GPS_STALE_AFTER_SECONDS = env_int("GPS_STALE_AFTER_SECONDS", 120, minimum=1)
+GPS_FUTURE_TOLERANCE_SECONDS = env_int("GPS_FUTURE_TOLERANCE_SECONDS", 30)
 
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_URLS_REGEX = r"^/api/.*$"

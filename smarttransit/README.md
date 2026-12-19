@@ -4,7 +4,7 @@ A Django-only intelligent public transport platform for Bangladesh, integrating 
 
 ## Current scope
 
-This is a new project foundation, written from scratch. It includes environment-specific settings, eleven domain apps, a custom email-based User model, session login/logout, a read-only profile, role permissions, Django Admin, and infrastructure configuration. Vehicle, Seat, Device, Route, Stop, and Trip models are implemented with constraints and Admin support; booking, occupancy, reporting, and other workflows remain future work. It includes infrastructure-only health, OpenAPI schema, and Swagger documentation endpoints. It does not implement booking/tracking workflows, transport APIs, WebSocket consumers, hardware firmware, inference, or background tasks.
+This is a new project foundation, written from scratch. It includes environment-specific settings, eleven domain apps, a custom email-based User model, session login/logout, a read-only profile, role permissions, Django Admin, and infrastructure configuration. Vehicle, Seat, Device, Route, Stop, Trip, and VehicleLocation models are implemented with constraints and Admin support; booking, occupancy, reporting, and other workflows remain future work. It includes infrastructure-only health, OpenAPI schema, and Swagger documentation endpoints. It does not implement booking/tracking workflows, transport APIs, WebSocket consumers, hardware firmware, inference, or background tasks.
 
 There is no separate frontend or backend application and no Node.js, npm, or JavaScript build step.
 
@@ -77,7 +77,7 @@ cp .env.example .env
 python -c 'import secrets; print(secrets.token_urlsafe(64))'
 python manage.py check
 # Database-free checks; account and transport persistence tests need PostGIS:
-python manage.py test tests.test_foundation tests.test_configuration tests.test_model_validation
+python manage.py test tests.test_foundation tests.test_configuration tests.test_model_validation tests.test_gps_validation
 ```
 
 Set `DJANGO_SECRET_KEY` in `.env` before running any Django command; a blank or missing secret is rejected. Set `POSTGRES_PASSWORD` before running any Django command or starting Compose; for an existing database it must match its actual password. `DJANGO_DEBUG` is parsed as a boolean, so `False` disables development debug mode. `python-dotenv` loads this directory's `.env` without overriding existing process environment values. Do not commit `.env`.
@@ -99,7 +99,7 @@ PostgreSQL/PostGIS is published on loopback port 5432 and Redis on loopback port
 
 See [DATABASE.md](docs/DATABASE.md) for environment setup, health checks, persistence, troubleshooting, and spatial query conventions. No manual Python geographic distance calculations are used.
 
-`AUTH_USER_MODEL` points to `accounts.User`. Initial migrations are committed for accounts, vehicles/seats, devices, routes/stops, and trips. After starting PostgreSQL/PostGIS, apply migrations and create the first administrator:
+`AUTH_USER_MODEL` points to `accounts.User`. Initial migrations are committed for accounts, vehicles/seats, devices, routes/stops, and trips; the second vehicles migration adds GPS history. After starting PostgreSQL/PostGIS, apply migrations and create the first administrator:
 
 ```bash
 python manage.py migrate
@@ -107,7 +107,7 @@ python manage.py createsuperuser
 python manage.py test tests
 ```
 
-No default accounts or sample vehicles/routes are seeded. The full test suite requires a reachable database; the system check and foundation/configuration tests do not. See [ACCOUNTS.md](docs/ACCOUNTS.md) for authentication and permissions and [MODELS.md](docs/MODELS.md) for model fields, constraints, status choices, device-key provisioning, spatial validation, and deferred cross-record rules.
+No default accounts or sample vehicles/routes are seeded. The full test suite requires a reachable database; the system check and foundation/configuration tests do not. See [ACCOUNTS.md](docs/ACCOUNTS.md) for authentication, [MODELS.md](docs/MODELS.md) for the transport schema, and [GPS.md](docs/GPS.md) for GPS timestamp semantics, indexes, latest-position/freshness services, and monotonic device last-seen updates.
 
 `REDIS_URL` is required and is used by both Channels and Celery by default. Optional `CHANNEL_REDIS_URL` and `CELERY_BROKER_URL` overrides can separate them. Redis URLs are validated and have no hardcoded fallback. Logical Redis database numbers are namespaces, not independent reliability or security boundaries; use separate instances when required.
 

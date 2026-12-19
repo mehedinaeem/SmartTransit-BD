@@ -10,8 +10,9 @@
 | `Route` | `routes` | Name, origin/destination labels, active flag |
 | `Stop` | `routes` | Route, name, WGS84 geography point, one-based sequence |
 | `Trip` | `trips` | Vehicle, route, departure, expected/actual arrival, status |
+| `VehicleLocation` | `vehicles` | UUID, Vehicle, geography point, GNSS measurements, capture time and server receipt time |
 
-Models other than Vehicle use Django's default BigAutoField primary key. Vehicle UUIDs are generated independently with `uuid.uuid4`; human-facing codes such as `BUS-06` are separate identifiers. Seat describes a physical position in a vehicle, not a booking or trip-specific reservation.
+Vehicle and VehicleLocation use UUID primary keys; other models use Django's default BigAutoField primary key. Vehicle UUIDs are generated independently with `uuid.uuid4`; human-facing codes such as `BUS-06` are separate identifiers. Seat describes a physical position in a vehicle, not a booking or trip-specific reservation.
 
 ## Database guarantees
 
@@ -60,11 +61,11 @@ Seats, devices, and trips protect their referenced vehicle from deletion. Trips 
 
 ## Administration
 
-All six models are registered in Django Admin. Vehicles include a seat inline. Foreign-key autocomplete and related-object loading support practical browsing. Stop administration uses Django's GIS widget. Device hashes are not displayed, and timestamps/last-seen fields that are server-managed are read-only in Admin. Existing ADMIN-only access remains in effect.
+All seven transport models are registered in Django Admin. VehicleLocation history is view-only in Admin; it cannot be manually added, changed, or deleted there. Vehicles include a seat inline. Foreign-key autocomplete and related-object loading support practical browsing. Stop administration uses Django's GIS widget. Device hashes are not displayed, and timestamps/last-seen fields that are server-managed are read-only in Admin. Existing ADMIN-only access remains in effect.
 
 ## Deliberately deferred rules
 
-The exact-departure uniqueness constraint does not prevent overlapping trip time windows. Dispatch scheduling will need a separately designed concurrency-safe overlap policy. Seat count versus capacity is a cross-record rule and will need transactional seat-layout management. There are no route/operator assignment relationships yet; operator scope helpers continue to deny route/trip management without trusted scope grants. Booking locks, live telemetry, occupancy reconciliation, and status-transition workflows are not implemented by these models.
+The exact-departure uniqueness constraint does not prevent overlapping trip time windows. Dispatch scheduling will need a separately designed concurrency-safe overlap policy. Seat count versus capacity is a cross-record rule and will need transactional seat-layout management. There are no route/operator assignment relationships yet; operator scope helpers continue to deny route/trip management without trusted scope grants. Booking locks, live telemetry ingestion/broadcasting, occupancy reconciliation, and status-transition workflows are not implemented by these models. GPS history and latest-position/freshness/device-last-seen services are documented in [GPS.md](GPS.md).
 
 ## Migrations and tests
 
@@ -85,7 +86,7 @@ Initial migrations exist in `vehicles`, `devices`, `routes`, and `trips`, in add
 Database-free tests can run independently:
 
 ```bash
-python manage.py test tests.test_foundation tests.test_configuration tests.test_model_validation
+python manage.py test tests.test_foundation tests.test_configuration tests.test_model_validation tests.test_gps_validation
 ```
 
 `tests/test_transport_models.py` contains database integration tests for identifier/seat/stop/trip uniqueness, check constraints, geography storage and distances, deletion protection, persistent device hashes, timestamps, and Admin pages. Do not substitute ordinary SQLite for these spatial and PostgreSQL constraint tests.

@@ -18,7 +18,7 @@ class FoundationTests(SimpleTestCase):
                 config = apps.get_app_config(name)
                 self.assertEqual(config.name, f"apps.{name}")
                 expected = {
-                    "accounts": ["User"], "vehicles": ["Vehicle", "Seat"],
+                    "accounts": ["User"], "vehicles": ["Vehicle", "Seat", "VehicleLocation"],
                     "devices": ["Device"], "routes": ["Route", "Stop"], "trips": ["Trip"],
                 }.get(name, [])
                 self.assertEqual([model.__name__ for model in config.get_models()], expected)
