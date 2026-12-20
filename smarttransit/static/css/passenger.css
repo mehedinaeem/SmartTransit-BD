@@ -532,6 +532,76 @@
   background: var(--st-danger);
 }
 
+/* Compact bottom pill when details sheet is collapsed */
+.live-mini-pill {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 520;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100% - 1.5rem);
+  min-height: 2.6rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius-pill);
+  background: var(--st-surface);
+  color: var(--st-navy);
+  font-size: 0.8125rem;
+  box-shadow: var(--st-shadow-md);
+  cursor: pointer;
+  animation: st-sheet-up 180ms cubic-bezier(0.2, 0, 0, 1);
+  transition: border-color var(--st-transition), background-color var(--st-transition);
+}
+
+.live-mini-pill:hover {
+  border-color: var(--st-blue);
+  background: #FAFBFD;
+}
+
+.live-mini-meta {
+  color: var(--st-secondary);
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-mini-cta {
+  margin-left: 0.2rem;
+  color: var(--st-blue);
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.live-panel-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  padding: 0;
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius);
+  background: var(--st-surface);
+  color: var(--st-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--st-transition), color var(--st-transition);
+}
+
+.live-panel-close:hover {
+  background: #F2F4F7;
+  color: var(--st-navy);
+}
+
+.live-panel-close .app-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
 /* Floating Selected-Bus Panel (bottom sheet on mobile, anchored card on desktop) */
 .live-floating-panel {
   position: absolute;
@@ -540,12 +610,61 @@
   bottom: 0.75rem;
   z-index: 520;
   max-width: 24rem;
-  padding: 1rem;
+  padding: 0.95rem 1rem;
   border: 1px solid var(--st-border);
   border-radius: var(--st-radius-md);
   background: var(--st-surface);
   box-shadow: var(--st-shadow-md);
-  animation: st-sheet-up 220ms cubic-bezier(0.2, 0, 0, 1);
+  animation: st-sheet-up 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (max-width: 767px) {
+  .live-top-bar {
+    top: 0.6rem;
+    left: 0.6rem;
+    right: 3.25rem;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+  }
+
+  .live-bus-switcher {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+    min-height: 2.25rem;
+    padding: 0.25rem 1.75rem 0.25rem 0.6rem;
+    font-size: 0.78rem;
+  }
+
+  .map-control-btn {
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+    padding: 0.35rem 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .map-control-btn .map-btn-label {
+    display: none;
+  }
+
+  .stream-pill {
+    display: none;
+  }
+
+  .live-mini-pill {
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: 0.6rem;
+    justify-content: space-between;
+    max-width: none;
+  }
+
+  .live-floating-panel {
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: 0.6rem;
+    max-width: none;
+  }
 }
 
 @keyframes st-sheet-up {

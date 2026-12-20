@@ -46,6 +46,7 @@
   const buses = new Map();
   let selectedCode = null;
   let following = false;
+  let panelOpen = window.matchMedia("(min-width: 768px)").matches;
   let passengerMarker = null;
   let accuracyCircle = null;
   let watchId = null;
@@ -81,23 +82,57 @@
     btn.classList.toggle("btn-outline-secondary", !following);
   }
 
+  function setPanelOpen(open) {
+    panelOpen = Boolean(open);
+    const panel = byId("selected-bus-panel");
+    const mini = byId("bus-mini-pill");
+    const hasBus = Boolean(buses.get(selectedCode));
+    if (panel) panel.hidden = !hasBus || !panelOpen;
+    if (mini) {
+      mini.hidden = !hasBus || panelOpen;
+      mini.setAttribute("aria-expanded", String(panelOpen));
+    }
+  }
+
   map.on("dragstart", () => setFollowing(false));
+  map.on("click", () => {
+    if (window.matchMedia("(max-width: 767px)").matches && panelOpen) {
+      setPanelOpen(false);
+    }
+  });
 
   function updatePanel() {
     const bus = buses.get(selectedCode);
     const panel = byId("selected-bus-panel");
+    const mini = byId("bus-mini-pill");
     if (!panel) return;
     if (!bus) {
       panel.hidden = true;
+      if (mini) mini.hidden = true;
       return;
     }
-    panel.hidden = false;
-    setText("bus-code", bus.vehicle_id);
-    setText("bus-route", bus.route ? `${bus.route.origin} → ${bus.route.destination}` : "Route unassigned");
-    setText("bus-eta", bus.eta_minutes !== null && bus.eta_minutes !== undefined ? `${bus.eta_minutes} min` : "—");
+    panel.hidden = !panelOpen;
+    if (mini) {
+      mini.hidden = panelOpen;
+      mini.setAttribute("aria-expanded", String(panelOpen));
+    }
+
     const pos = bus.position;
     const stale = isStale(pos);
-    setText("bus-speed", pos && !stale ? `${Math.round(pos.speed)} km/h` : "0 km/h");
+    const speedLabel = pos && !stale ? `${Math.round(pos.speed)} km/h` : "0 km/h";
+    const statusText = stale ? "GPS Stale" : (bus.status_label || "Live");
+
+    setText("mini-code", bus.vehicle_id);
+    setText("mini-meta", `${statusText} · ${speedLabel} · ${formatAge(ageSeconds(pos))}`);
+    const miniDot = byId("mini-dot");
+    if (miniDot) {
+      miniDot.style.background = stale ? "var(--st-warning)" : "var(--st-success)";
+    }
+
+    setText("bus-code", bus.vehicle_id);
+    setText("bus-route", bus.route ? `${bus.route.origin} → ${bus.route.destination}` : "Live GPS Tracker");
+    setText("bus-eta", bus.eta_minutes !== null && bus.eta_minutes !== undefined ? `${bus.eta_minutes} min` : "—");
+    setText("bus-speed", speedLabel);
     setText("bus-seats", Number.isInteger(bus.available_seats) ? `${bus.available_seats} available` : "Unavailable");
     setText("bus-next-stop", bus.next_stop || "—");
     setText("bus-updated", `Last updated ${formatAge(ageSeconds(pos))}`);
@@ -105,7 +140,7 @@
     const statusBadge = byId("bus-live-badge");
     if (statusBadge) {
       statusBadge.className = `st-badge ${stale ? "st-badge--warning" : "st-badge--success"}`;
-      statusBadge.innerHTML = `<span class="st-badge-dot"></span>${stale ? "GPS Stale" : (bus.status_label || "Live")}`;
+      statusBadge.innerHTML = `<span class="st-badge-dot"></span>${statusText}`;
     }
 
     const viewLink = byId("view-bus-link");
@@ -181,6 +216,7 @@
     const pos = bus.position;
     if (pos && validCoord(pos)) {
       const pt = [Number(pos.latitude), Number(pos.longitude)];
+      const tooltipText = `${bus.vehicle_id} · ${bus.status_label || "Live"} · ${Math.round(pos.speed)} km/h`;
       if (!bus.marker) {
         const icon = L.divIcon({
           className: "bus-map-icon",
@@ -189,10 +225,15 @@
           html: busIconHtml,
         });
         bus.marker = L.marker(pt, { icon, title: bus.vehicle_id }).addTo(map);
-        bus.marker.bindTooltip(bus.vehicle_id, { direction: "top", offset: [0, -18] });
-        bus.marker.on("click", () => selectBus(bus.vehicle_id, true));
+        bus.marker.bindTooltip(tooltipText, { direction: "top", offset: [0, -18] });
+        bus.marker.on("click", (ev) => {
+          L.DomEvent.stopPropagation(ev);
+          selectBus(bus.vehicle_id, true);
+          setPanelOpen(true);
+        });
       } else {
         bus.marker.setLatLng(pt);
+        bus.marker.setTooltipContent(tooltipText);
       }
       if (following && bus.vehicle_id === selectedCode) {
         map.panTo(pt, { animate: true });
@@ -253,7 +294,12 @@
     }
   }
 
-  byId("bus-select")?.addEventListener("change", (e) => selectBus(e.target.value, true));
+  byId("bus-select")?.addEventListener("change", (e) => {
+    selectBus(e.target.value, true);
+    setPanelOpen(true);
+  });
+  byId("bus-mini-pill")?.addEventListener("click", () => setPanelOpen(true));
+  byId("close-bus-panel")?.addEventListener("click", () => setPanelOpen(false));
   byId("fit-buses")?.addEventListener("click", () => {
     setFollowing(false);
     fitAllBuses();

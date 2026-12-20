@@ -12,47 +12,60 @@
   <div class="live-top-bar">
     <label class="visually-hidden" for="bus-select">Select bus</label>
     <select id="bus-select" class="form-select live-bus-switcher" aria-label="Select bus on map"></select>
-    <button type="button" id="recenter-map" class="map-control-btn">
+    <button type="button" id="recenter-map" class="map-control-btn" title="My Location" aria-label="My Location">
       {% include "partials/icon.html" with name="navigation" %}
-      <span>My Location</span>
+      <span class="map-btn-label">My Location</span>
     </button>
-    <button type="button" id="fit-buses" class="map-control-btn">
+    <button type="button" id="fit-buses" class="map-control-btn" title="All Buses" aria-label="Show all buses">
       {% include "partials/icon.html" with name="compass" %}
-      <span>All Buses</span>
+      <span class="map-btn-label">All Buses</span>
     </button>
     <span id="connection-status" class="stream-pill" data-state="connecting" role="status">Connecting</span>
-    {% if is_demo_data %}<span class="demo-pill bg-white">Demo data</span>{% endif %}
+    {% if is_demo_data %}<span class="demo-pill bg-white d-none d-md-inline-flex">Demo data</span>{% endif %}
   </div>
 
-  <aside id="selected-bus-panel" class="live-floating-panel" aria-label="Selected bus telemetry">
+  <!-- Compact pill shown when full details card is collapsed (default on mobile) -->
+  <button type="button" id="bus-mini-pill" class="live-mini-pill" hidden aria-controls="selected-bus-panel" aria-expanded="false">
+    <span id="mini-dot" class="st-badge-dot" aria-hidden="true"></span>
+    <strong id="mini-code">BUS-01</strong>
+    <span id="mini-meta" class="live-mini-meta">Tap for details</span>
+    <span class="live-mini-cta">Details</span>
+  </button>
+
+  <aside id="selected-bus-panel" class="live-floating-panel" hidden aria-label="Selected bus telemetry">
     <div class="live-panel-head">
       <div>
         <h1 id="bus-code" class="live-panel-code">BUS-06</h1>
         <p id="bus-route" class="live-panel-route">Mymensingh → Trishal</p>
       </div>
-      <span id="bus-live-badge" class="st-badge st-badge--success">
-        <span class="st-badge-dot"></span>On Route
-      </span>
+      <div class="d-flex align-items-center gap-2">
+        <span id="bus-live-badge" class="st-badge st-badge--success">
+          <span class="st-badge-dot"></span>On Route
+        </span>
+        <button type="button" id="close-bus-panel" class="live-panel-close" aria-label="Hide bus details" title="Hide details">
+          {% include "partials/icon.html" with name="close" %}
+        </button>
+      </div>
     </div>
 
     <dl class="live-panel-grid">
       <div>
         <dt>ETA</dt>
-        <dd id="bus-eta">6 min</dd>
+        <dd id="bus-eta">—</dd>
       </div>
       <div>
         <dt>Speed</dt>
-        <dd id="bus-speed">32 km/h</dd>
+        <dd id="bus-speed">0 km/h</dd>
       </div>
       <div>
         <dt>Available Seats</dt>
-        <dd id="bus-seats">8 available</dd>
+        <dd id="bus-seats">Unavailable</dd>
       </div>
     </dl>
 
     <div class="live-panel-meta">
-      <span>Next stop: <strong id="bus-next-stop" style="color: var(--st-text);">Maskanda</strong></span>
-      <span id="bus-updated" class="tabular-nums">Last updated 3 sec ago</span>
+      <span>Next stop: <strong id="bus-next-stop" style="color: var(--st-text);">—</strong></span>
+      <span id="bus-updated" class="tabular-nums">Last updated —</span>
     </div>
 
     <div class="live-panel-actions">
