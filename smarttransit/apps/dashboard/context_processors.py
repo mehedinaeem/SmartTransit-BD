@@ -6,14 +6,14 @@ from django.urls import reverse
 from apps.accounts.models import User
 from apps.accounts.permissions import has_role
 
-from .access import display_user_info
+from .access import display_user_info, is_preview_enabled
 from .navigation import get_operator_navigation, get_passenger_navigation
 
 
 def navigation(request):
     user = getattr(request, "user", AnonymousUser())
     signed_in = user.is_authenticated and user.is_active
-    preview_mode = settings.DEBUG and not signed_in
+    preview_mode = is_preview_enabled() and not signed_in
     operator = has_role(user, User.Role.OPERATOR, User.Role.ADMIN) or preview_mode
     management = []
     if has_role(user, User.Role.ADMIN):

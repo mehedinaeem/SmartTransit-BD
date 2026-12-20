@@ -13,7 +13,7 @@ from django.views.decorators.http import require_http_methods
 from rest_framework.exceptions import APIException
 
 from apps.accounts.permissions import Capability
-from apps.dashboard.access import display_user_info, frontend_view
+from apps.dashboard.access import display_user_info, frontend_view, is_preview_enabled
 from apps.dashboard.demo_data import get_demo_bus, get_demo_fleet
 from apps.trips.models import Trip
 from apps.trips.services import get_trip_seat_states
@@ -125,14 +125,14 @@ def booking_page(request):
 
     # If DB has no active trips (or user clicked directly into demo booking), show the complete visual booking page.
     if not flow_id and (request.POST.get("demo_booking") == "1" or not Trip.objects.exists()):
-        if settings.DEBUG or not request.GET.get("trip_id"):
+        if is_preview_enabled() or not request.GET.get("trip_id"):
             return _demo_booking_view(request)
 
     if not flow_id:
         if request.method == "POST":
             return HttpResponseBadRequest("Start by selecting a seat.")
         if not request.GET.get("trip_id") and not request.GET.get("seat_id"):
-            if settings.DEBUG:
+            if is_preview_enabled():
                 return _demo_booking_view(request)
             return render(request, "passenger/booking_start.html")
         selection = BookingSelectionForm(request.GET)

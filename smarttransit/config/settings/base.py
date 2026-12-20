@@ -4,13 +4,15 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from .environment import env_bool, env_int, env_list, env_redis_url, env_required
+from .environment import env_bool, env_database_config, env_int, env_list, env_redis_url, env_required
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-load_dotenv(BASE_DIR / ".env", override=False)
+if not env_bool("PYTHON_DOTENV_DISABLED", default=False):
+    load_dotenv(BASE_DIR / ".env", override=False)
 
 SECRET_KEY = env_required("DJANGO_SECRET_KEY")
 DEBUG = env_bool("DJANGO_DEBUG", default=False)
+DEMO_MODE = env_bool("SMARTTRANSIT_DEMO_MODE", default=False)
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS")
 
 INSTALLED_APPS = [
@@ -43,6 +45,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -71,20 +74,7 @@ ASGI_APPLICATION = "config.asgi.application"
 WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASES = {
-    "default": {
-        "ENGINE": "django.contrib.gis.db.backends.postgis",
-        "NAME": os.getenv("POSTGRES_DB", "smarttransit"),
-        "USER": os.getenv("POSTGRES_USER", "smarttransit"),
-        "PASSWORD": env_required("POSTGRES_PASSWORD"),
-        "HOST": os.getenv("POSTGRES_HOST", "localhost"),
-        "PORT": os.getenv("POSTGRES_PORT", "5432"),
-        "CONN_MAX_AGE": 0,
-        "OPTIONS": {
-            "sslmode": os.getenv("POSTGRES_SSLMODE", "prefer"),
-            "connect_timeout": 5,
-            "application_name": "smarttransit",
-        },
-    },
+    "default": env_database_config(),
 }
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -105,6 +95,10 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -147,16 +141,25 @@ SPECTACULAR_SETTINGS = {
     "REDOC_DIST": "SIDECAR",
 }
 
-REDIS_URL = env_redis_url("REDIS_URL")
-# Both default to REDIS_URL; deployments may override these independently.
-CHANNEL_REDIS_URL = env_redis_url("CHANNEL_REDIS_URL", default=REDIS_URL)
-CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels_redis.core.RedisChannelLayer",
-        "CONFIG": {"hosts": [CHANNEL_REDIS_URL]},
-    },
-}
-CELERY_BROKER_URL = env_redis_url("CELERY_BROKER_URL", default=REDIS_URL)
+CHANNEL_LAYER_BACKEND = os.getenv("CHANNEL_LAYER_BACKEND", "redis").strip().lower()
+if CHANNEL_LAYER_BACKEND == "memory":
+    REDIS_URL = os.getenv("REDIS_URL", "")
+    CHANNEL_REDIS_URL = REDIS_URL
+    CHANNEL_LAYERS = {
+        "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"},
+    }
+    CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", REDIS_URL or "memory://")
+else:
+    REDIS_URL = env_redis_url("REDIS_URL")
+    # Both default to REDIS_URL; deployments may override these independently.
+    CHANNEL_REDIS_URL = env_redis_url("CHANNEL_REDIS_URL", default=REDIS_URL)
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {"hosts": [CHANNEL_REDIS_URL]},
+        },
+    }
+    CELERY_BROKER_URL = env_redis_url("CELERY_BROKER_URL", default=REDIS_URL)
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"

@@ -1,6 +1,6 @@
 """Typed environment access. Error messages never include secret values."""
 import os
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -51,3 +51,51 @@ def env_redis_url(name, default=None):
     if not valid:
         raise ImproperlyConfigured(f"{name} must be a valid redis:// or rediss:// URL.")
     return value
+
+
+def env_database_config():
+    """Build PostGIS DATABASES['default'] from DATABASE_URL or POSTGRES_* vars."""
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if database_url:
+        try:
+            parsed = urlsplit(database_url)
+            valid = parsed.scheme in {"postgres", "postgresql", "postgis"} and parsed.hostname
+            port = parsed.port or 5432
+        except ValueError:
+            valid = False
+            port = 5432
+        name = parsed.path.lstrip("/") if valid else ""
+        if not valid or not name:
+            raise ImproperlyConfigured("DATABASE_URL must be a valid postgres:// or postgresql:// URL.")
+        query = parse_qs(parsed.query)
+        sslmode = (query.get("sslmode") or [os.getenv("POSTGRES_SSLMODE", "prefer")])[0]
+        return {
+            "ENGINE": "django.contrib.gis.db.backends.postgis",
+            "NAME": unquote(name),
+            "USER": unquote(parsed.username or ""),
+            "PASSWORD": unquote(parsed.password or ""),
+            "HOST": parsed.hostname,
+            "PORT": str(port),
+            "CONN_MAX_AGE": env_int("DATABASE_CONN_MAX_AGE", 60, minimum=0),
+            "CONN_HEALTH_CHECKS": True,
+            "OPTIONS": {
+                "sslmode": sslmode,
+                "connect_timeout": 5,
+                "application_name": "smarttransit",
+            },
+        }
+
+    return {
+        "ENGINE": "django.contrib.gis.db.backends.postgis",
+        "NAME": os.getenv("POSTGRES_DB", "smarttransit"),
+        "USER": os.getenv("POSTGRES_USER", "smarttransit"),
+        "PASSWORD": env_required("POSTGRES_PASSWORD"),
+        "HOST": os.getenv("POSTGRES_HOST", "localhost"),
+        "PORT": os.getenv("POSTGRES_PORT", "5432"),
+        "CONN_MAX_AGE": env_int("DATABASE_CONN_MAX_AGE", 0, minimum=0),
+        "OPTIONS": {
+            "sslmode": os.getenv("POSTGRES_SSLMODE", "prefer"),
+            "connect_timeout": 5,
+            "application_name": "smarttransit",
+        },
+    }

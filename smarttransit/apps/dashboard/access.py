@@ -11,13 +11,17 @@ from django.conf import settings
 from apps.accounts.permissions import capability_required
 
 
+def is_preview_enabled():
+    return bool(settings.DEBUG or getattr(settings, "DEMO_MODE", False))
+
+
 def frontend_view(capability):
     def decorator(view_func):
         protected = capability_required(capability)(view_func)
 
         @wraps(view_func)
         def wrapped(request, *args, **kwargs):
-            if settings.DEBUG and not getattr(request.user, "is_authenticated", False):
+            if is_preview_enabled() and not getattr(request.user, "is_authenticated", False):
                 return view_func(request, *args, **kwargs)
             return protected(request, *args, **kwargs)
 

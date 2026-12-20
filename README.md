@@ -16,3 +16,15 @@ python manage.py check
 ```
 
 Install the native GeoDjango prerequisites listed in the [project README](smarttransit/README.md) first. Start PostgreSQL/PostGIS and Redis with the development Compose setup described in [DATABASE.md](smarttransit/docs/DATABASE.md). Django runs on the host. The project includes custom email-based accounts, session authentication, a profile page, role permissions, and infrastructure endpoints. Vehicle, seat, device, route, stop, and trip models and initial migrations are also included. See [model documentation](smarttransit/docs/MODELS.md). See [account setup](smarttransit/docs/ACCOUNTS.md) for migrations and the first administrator.
+
+## Deploying to Render
+
+This repository includes a Docker-based Render Blueprint ([`render.yaml`](render.yaml)) so GeoDjango/PostGIS system libraries (`GDAL`, `GEOS`, `PROJ`) and Daphne ASGI WebSockets work out of the box:
+
+1. Push this repository to GitHub/GitLab.
+2. In the Render Dashboard, select **New → Blueprint** and connect the repository.
+3. Render automatically provisions:
+   - `smarttransit-bd`: Docker web service running Daphne + WhiteNoise (`healthCheckPath: /api/health/`).
+   - `smarttransit-db`: Managed PostgreSQL database (PostGIS extension enabled automatically on boot via [`smarttransit/scripts/render_entrypoint.sh`](smarttransit/scripts/render_entrypoint.sh)).
+   - `smarttransit-redis`: Managed Key Value (Redis-compatible) instance for Django Channels WebSockets.
+4. `SMARTTRANSIT_DEMO_MODE=true` is enabled in `render.yaml` so passenger and operator pages can be reviewed immediately after first deploy; set it to `false` in Render Environment settings once real accounts and fleet records are seeded.

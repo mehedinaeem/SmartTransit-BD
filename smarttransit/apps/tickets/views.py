@@ -12,7 +12,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from apps.accounts.permissions import Capability
-from apps.dashboard.access import display_user_info, frontend_view
+from apps.dashboard.access import display_user_info, frontend_view, is_preview_enabled
 from apps.dashboard.demo_data import get_demo_tickets
 
 from .services import passenger_tickets, ticket_qr_svg
@@ -66,7 +66,7 @@ def tickets_page(request):
     is_demo_data = False
     if request.user.is_authenticated:
         qs = passenger_tickets(request.user)
-        if qs.exists() or not settings.DEBUG:
+        if qs.exists() or not is_preview_enabled():
             page = Paginator(qs, 20).get_page(request.GET.get("page"))
             return render(
                 request,
@@ -96,7 +96,7 @@ def ticket_detail(request, booking_reference):
                 "passenger/ticket.html",
                 {"booking": booking, "is_demo_data": False},
             )
-        if not settings.DEBUG:
+        if not is_preview_enabled():
             get_object_or_404(passenger_tickets(request.user), reference=booking_reference)
 
     demo_match = next(
@@ -117,7 +117,7 @@ def ticket_detail(request, booking_reference):
 @require_safe
 @frontend_view(Capability.VIEW_OWN_TICKETS)
 def ticket_qr(request, booking_reference):
-    if request.user.is_authenticated and not settings.DEBUG:
+    if request.user.is_authenticated and not is_preview_enabled():
         booking = get_object_or_404(passenger_tickets(request.user), reference=booking_reference)
         ref = booking.reference
     else:
