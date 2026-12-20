@@ -1,0 +1,86 @@
+{% extends "base/passenger_base.html" %}
+{% block title %}{{ vehicle.vehicle_code }} | SmartTransit BD{% endblock %}
+{% block content %}
+<a class="page-back" href="{% url 'dashboard:passenger-routes' %}">
+  {% include "partials/icon.html" with name="arrow-left" %}
+  <span>All routes</span>
+</a>
+
+<header class="page-header">
+  <div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h1>{{ vehicle.vehicle_code }}</h1>
+      {% if trip %}
+        {% include "components/status_badge.html" with label=status_label|default:"On Route" tone=badge_tone|default:"success" %}
+      {% else %}
+        {% include "components/status_badge.html" with label=vehicle.get_status_display tone="neutral" %}
+      {% endif %}
+      {% if is_demo_data %}<span class="demo-pill">Demo data</span>{% endif %}
+    </div>
+    <p class="page-subtitle">
+      {% if trip %}{{ trip.route.origin }} → {{ trip.route.destination }} · {{ trip.route.name }}{% else %}No active route assigned{% endif %}
+    </p>
+  </div>
+  {% if gps_age_seconds != None %}
+  <span class="text-muted tabular-nums" style="font-size: 0.78rem;">GPS {{ gps_age_seconds }} sec ago</span>
+  {% endif %}
+</header>
+
+<dl class="bus-summary-grid" aria-label="Vehicle summary metrics">
+  <div class="summary-tile">
+    <dt>ETA</dt>
+    <dd>{% if eta_minutes != None %}{{ eta_minutes }} min{% else %}—{% endif %}</dd>
+  </div>
+  <div class="summary-tile">
+    <dt>Speed</dt>
+    <dd>{% if vehicle.latest_speed != None %}{{ vehicle.latest_speed|floatformat:"0" }} km/h{% else %}—{% endif %}</dd>
+  </div>
+  <div class="summary-tile">
+    <dt>Seats</dt>
+    <dd>{% if available_seats != None %}{{ available_seats }} available{% else %}Unavailable{% endif %}</dd>
+  </div>
+  <div class="summary-tile">
+    <dt>Occupancy</dt>
+    <dd>{% if occupied_seats != None %}{{ occupied_seats }} / {{ vehicle.capacity }}{% else %}— / {{ vehicle.capacity }}{% endif %}</dd>
+  </div>
+</dl>
+
+<div class="bus-action-bar">
+  <a class="btn btn-primary" href="{% url 'dashboard:passenger-live' %}?bus={{ vehicle.vehicle_code|urlencode }}">
+    {% include "partials/icon.html" with name="map" %}
+    <span>Track Live</span>
+  </a>
+  <a class="btn btn-outline-primary" href="{% url 'dashboard:passenger-trip-seats' trip_id %}">
+    {% include "partials/icon.html" with name="seat" %}
+    <span>View Seats</span>
+  </a>
+  <a class="btn btn-navy" href="{% url 'dashboard:passenger-booking' %}?trip_id={{ trip_id }}&amp;seat=B3">
+    {% include "partials/icon.html" with name="ticket" %}
+    <span>Book Ticket</span>
+  </a>
+</div>
+
+<section class="st-card p-3" aria-labelledby="timeline-title">
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <h2 id="timeline-title" class="h6 fw-bold mb-0" style="color: var(--st-navy);">Route Timeline</h2>
+    <span class="text-muted" style="font-size: 0.75rem;">{{ vehicle.registration_number|default:"Active Fleet Unit" }}</span>
+  </div>
+
+  {% if progress %}
+  <ol class="route-timeline">
+    {% for stop in progress %}
+    <li class="timeline-stop timeline-stop--{{ stop.state|default:'upcoming' }}">
+      <span class="timeline-dot" aria-hidden="true"></span>
+      <div>
+        <div class="timeline-stop-name">{{ stop.name }}</div>
+        <div class="timeline-stop-status">{{ stop.status }}</div>
+      </div>
+      {% if stop.time %}<span class="text-muted tabular-nums" style="font-size: 0.78rem; font-weight: 600;">{{ stop.time }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+    {% include "components/empty_state.html" with title="No active stop timeline" description="Stops appear here once the vehicle begins a scheduled trip." icon="route" %}
+  {% endif %}
+</section>
+{% endblock %}

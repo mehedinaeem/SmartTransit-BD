@@ -1,0 +1,41 @@
+<article class="bus-row">
+  <div class="bus-row-top">
+    <div class="bus-row-id">
+      <a class="bus-code-pill text-decoration-none" href="{% url 'dashboard:passenger-bus' bus.vehicle_code %}">
+        {% include "partials/icon.html" with name="bus" %}
+        <span>{{ bus.vehicle_code }}</span>
+      </a>
+      <span class="text-muted" style="font-size: 0.75rem;">{{ bus.route_name }}</span>
+    </div>
+    {% if bus.approach_label == "Approaching" %}
+      {% include "components/status_badge.html" with label="Approaching" tone="success" %}
+    {% else %}
+      {% include "components/status_badge.html" with label=bus.status_label tone=bus.badge_tone %}
+    {% endif %}
+  </div>
+
+  <p class="bus-row-route">
+    <a class="text-decoration-none text-reset" href="{% url 'dashboard:passenger-bus' bus.vehicle_code %}">
+      {{ bus.origin }} <span class="route-arrow" aria-hidden="true">→</span> {{ bus.destination }}
+    </a>
+  </p>
+
+  <div class="bus-row-metrics">
+    <span class="bus-metric-item">
+      {% include "partials/icon.html" with name="pin" %}
+      <span>{{ bus.distance_km }} km away</span>
+    </span>
+    <span class="bus-metric-item">
+      {% include "partials/icon.html" with name="clock" %}
+      <strong>ETA {{ bus.eta_minutes }} min</strong>
+    </span>
+    <span class="bus-metric-item">
+      {% include "partials/icon.html" with name="seat" %}
+      <strong>{{ bus.available_seats }} seats available</strong>
+    </span>
+    <div class="bus-row-actions">
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:passenger-live' %}?bus={{ bus.vehicle_code|urlencode }}">Track</a>
+      <a class="btn btn-primary btn-sm" href="{% url 'dashboard:passenger-trip-seats' bus.trip_id %}">Seats</a>
+    </div>
+  </div>
+</article>

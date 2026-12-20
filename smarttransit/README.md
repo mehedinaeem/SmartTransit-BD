@@ -4,7 +4,7 @@ A Django-only intelligent public transport platform for Bangladesh, integrating 
 
 ## Current scope
 
-This is a new project foundation, written from scratch. It includes environment-specific settings, eleven domain apps, a custom email-based User model, session login/logout, a read-only profile, role permissions, Django Admin, and infrastructure configuration. Vehicle, Seat, Device, Route, Stop, Trip, and VehicleLocation models are implemented with constraints and Admin support; booking, occupancy, reporting, and other workflows remain future work. It includes infrastructure-only health, OpenAPI schema, and Swagger documentation endpoints. The session-protected passenger home at `/app/` now renders a searchable demo bus list, quick actions, and five-item mobile navigation. The real hardware GPS ingestion endpoint is implemented at `POST /api/v1/vehicles/location/`. Session-authenticated vehicle broadcasts are available at `/ws/vehicles/`. The passenger [live tracking page](docs/LIVE_TRACKING.md) at `/app/live/` displays real GPS, route stops, and destination with smooth WebSocket marker updates. Booking workflows, hardware firmware, inference, and background tasks remain future work.
+This is a new project foundation, written from scratch. It includes environment-specific settings, eleven domain apps, a custom email-based User model, session login/logout, a read-only profile, role permissions, Django Admin, and infrastructure configuration. Vehicle, Seat, Device, Route, Stop, Trip, and VehicleLocation models are implemented with constraints and Admin support; booking, occupancy, reporting, and other workflows remain future work. It includes infrastructure-only health, OpenAPI schema, and Swagger documentation endpoints. The session-protected passenger home at `/app/` uses browser permission and the [PostGIS nearby API](docs/NEARBY_VEHICLES.md) to find real buses, with quick actions and five-item mobile navigation. The real hardware GPS ingestion endpoint is implemented at `POST /api/v1/vehicles/location/`. Session-authenticated vehicle broadcasts are available at `/ws/vehicles/`. The passenger [live tracking page](docs/LIVE_TRACKING.md) at `/app/live/` displays real GPS, route stops, and destination with smooth WebSocket marker updates. Booking workflows, hardware firmware, inference, and background tasks remain future work.
 
 There is no separate frontend or backend application and no Node.js, npm, or JavaScript build step.
 
@@ -131,7 +131,7 @@ The endpoint validates coordinates, measurements, capture time/fix, current vehi
 
 ## Template UI foundation
 
-Shared templates live in `templates/base/`, reusable partials in `templates/partials/`, and authored assets in `static/css/app.css` and `static/js/app.js`. See [UI.md](docs/UI.md) for blocks, partial inputs, navigation, browser APIs, accessibility, local assets, and validation. The passenger home builds on this foundation at `/app/`; see [PASSENGER_HOME.md](docs/PASSENGER_HOME.md) for the demo provider, search, availability notices, and empty/loading/error handling. The [live tracking page](docs/LIVE_TRACKING.md) is available at `/app/live/`. Route browsing, booking, and ticket pages remain future work.
+Shared templates live in `templates/base/`, reusable partials in `templates/partials/`, and authored assets in `static/css/app.css` and `static/js/app.js`. See [UI.md](docs/UI.md) for blocks, partial inputs, navigation, browser APIs, accessibility, local assets, and validation. The passenger home builds on this foundation at `/app/`; see [PASSENGER_HOME.md](docs/PASSENGER_HOME.md) for location consent, real nearby search, availability notices, and empty/loading/error handling. The [live tracking page](docs/LIVE_TRACKING.md) is available at `/app/live/`. Route browsing, booking, and ticket pages remain future work.
 
 ## Runtime entry points
 
@@ -173,3 +173,21 @@ See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for boundaries and validation gates.
 ## Development GPS simulator
 
 Use the Python-only [GPS device simulator](docs/GPS_SIMULATOR.md) to send synthetic packets about every three seconds and exercise the live map. Development/demo use only; provision a dedicated demo vehicle and GPS device.
+
+## Trip seat states
+
+The session-protected `GET /api/v1/trips/<trip_id>/seats/` endpoint returns seat layout, physical state, booking state, final state and per-seat fare. `get_trip_seat_states(trip)` resolves blocked seats before active bookings in one ORM query. Physical state remains `UNKNOWN` until vision integration. The new Booking model supplies reservation state; booking/payment mutation APIs are still future work. See [SEAT_STATES.md](docs/SEAT_STATES.md) for the response contract, policy, migrations and tests.
+
+The passenger [seat-selection page](docs/SEAT_SELECTION.md) at `/app/trip/<trip_id>/seats/` renders the configured bus layout with an aisle, local single-seat selection and fare summary. Its reusable Django Template component also supports read-only operator monitoring. Continue Booking opens the Django checkout flow.
+
+The [safe booking API](docs/BOOKINGS.md) at `POST /api/v1/bookings/` creates pending reservations under transaction row locks and a database uniqueness constraint. Pending and confirmed reservations both reserve a seat. Payment methods are prototype choices only; no real payment is processed.
+
+## Booking pages, digital tickets and occupancy
+
+The [Django checkout flow](docs/BOOKING_PAGES.md) at `/app/booking/` connects seat selection, passenger details, prototype payment choice, confirmation and owner-only [digital tickets](/app/tickets/). QR codes are generated server-side with Python; no Node.js or real payment integration is required.
+
+The [Raspberry Pi occupancy API and seat reconciliation engine](docs/OCCUPANCY.md) accept device-key-authenticated inference metadata at `POST /api/v1/occupancy/`, preserve reservations, and prevent booking a fresh confidently occupied seat. No raw images or video are accepted or stored. **Computer Vision: Training and Testing. Raspberry Pi: Integration in Progress.**
+
+[Live seat updates](docs/OCCUPANCY_REALTIME.md) stream committed reconciled states through `/ws/occupancy/`. Passenger seat selection automatically clears when the selected seat becomes unavailable; server snapshots recover missed updates without duplicating reconciliation rules in JavaScript.
+
+The [operator overview](docs/OPERATOR_OVERVIEW.md) at `/operator/` provides real-data fleet summaries, current fleet records, GPS preview, activity and status panels. Missing measurements show “No data available”; boarding totals are not inferred from bookings. Frontend examples use Dhaka-area routes plus Mymensingh and Netrokona.

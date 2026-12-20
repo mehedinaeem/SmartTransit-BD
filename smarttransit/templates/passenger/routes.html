@@ -1,0 +1,100 @@
+{% extends "base/passenger_base.html" %}
+{% block title %}Routes | SmartTransit BD{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <h1>Routes</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo data</span>{% endif %}
+    </div>
+    <p class="page-subtitle">Browse active corridors, stop sequences, and seat availability.</p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:passenger-live' %}">
+    {% include "partials/icon.html" with name="map" %}
+    <span>Live Map</span>
+  </a>
+</header>
+
+<form class="filter-bar" method="get" action="{% url 'dashboard:passenger-routes' %}" role="search">
+  <div>
+    <label class="form-label" for="route-search">Search corridor or stop</label>
+    <input id="route-search" name="q" type="search" class="form-control" value="{{ query }}" placeholder="e.g. Dhaka, Mirpur, Mymensingh, Netrokona">
+  </div>
+  <div>
+    <label class="form-label" for="route-origin">Origin</label>
+    <select id="route-origin" name="origin" class="form-select">
+      <option value="">All origins</option>
+      {% for item in origins %}
+      <option value="{{ item }}" {% if origin_filter == item %}selected{% endif %}>{{ item }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="form-label" for="route-destination">Destination</label>
+    <select id="route-destination" name="destination" class="form-select">
+      <option value="">All destinations</option>
+      {% for item in destinations %}
+      <option value="{{ item }}" {% if destination_filter == item %}selected{% endif %}>{{ item }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="submit" class="btn btn-primary w-100">Filter</button>
+    {% if query or origin_filter or destination_filter %}
+    <a class="btn btn-outline-secondary" href="{% url 'dashboard:passenger-routes' %}">Reset</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if routes %}
+<div class="route-list">
+  {% for route in routes %}
+  <article class="route-row-card">
+    <div class="route-row-head">
+      <div>
+        <h2>{{ route.origin }} <span class="route-arrow" aria-hidden="true">→</span> {{ route.destination }}</h2>
+        <div class="route-code-tag">{{ route.code }} · {{ route.name }} · {{ route.distance_km }} · {{ route.duration }}</div>
+      </div>
+      <div class="text-end">
+        {% if route.fare %}<strong class="d-block tabular-nums" style="color: var(--st-navy);">৳{{ route.fare|floatformat:0 }}</strong>{% endif %}
+        <span style="font-size: 0.72rem; color: var(--st-secondary);">{{ route.frequency }}</span>
+      </div>
+    </div>
+
+    <ol class="route-stops-inline" aria-label="Route stops">
+      {% for stop in route.stops %}
+      <li>{{ stop }}</li>
+      {% empty %}
+      <li>No stops configured</li>
+      {% endfor %}
+    </ol>
+
+    <div class="route-bus-strip">
+      {% for bus in route.buses %}
+      <div class="route-bus-item">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <a class="bus-code-pill text-decoration-none" href="{% url 'dashboard:passenger-bus' bus.id %}">{{ bus.vehicle_code }}</a>
+          {% if bus.available_seats != None %}
+          <span class="tabular-nums" style="color: var(--st-success-ink); font-weight: 600;">{{ bus.available_seats }} seats available</span>
+          {% else %}
+          <span class="text-muted">Availability pending</span>
+          {% endif %}
+          {% if bus.eta_minutes %}<span class="text-muted tabular-nums">· ETA {{ bus.eta_minutes }} min</span>{% endif %}
+        </div>
+        <div class="route-bus-actions">
+          <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:passenger-bus' bus.id %}">Bus Details</a>
+          <a class="btn btn-primary btn-sm" href="{% url 'dashboard:passenger-trip-seats' bus.trip_id %}">View Seats</a>
+        </div>
+      </div>
+      {% empty %}
+      <p class="mb-0 text-muted" style="font-size: 0.8125rem;">No buses currently on this corridor.</p>
+      {% endfor %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+  {% url 'dashboard:passenger-routes' as routes_url %}
+  {% include "components/empty_state.html" with title="No routes match your filter" description="Clear your search criteria to view all available SmartTransit BD routes." icon="route" action_url=routes_url action_label="View all routes" %}
+{% endif %}
+{% endblock %}

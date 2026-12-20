@@ -1,29 +1,18 @@
-{% if nearby_state == "error" %}
-  {% include "partials/error_state.html" with title=error_title description=error_description retry_url=retry_url %}
-{% else %}
-  {% if nearby_result.is_demo %}
-  <p class="nearby-source"><span class="source-label">{{ nearby_result.source_label }}</span><span>{{ nearby_result.source_description }}</span></p>
-  {% endif %}
-  {% if nearby_result.buses %}
-  <div class="nearby-bus-list">
-    {% for bus in nearby_result.buses %}
-    <article class="nearby-bus" aria-labelledby="bus-{{ bus.vehicle_code }}-route">
-      <div class="bus-card-heading">
-        <div class="bus-identity"><span class="bus-icon">{% include "partials/icon.html" with name="bus" %}</span><span class="bus-code">{{ bus.vehicle_code }}</span></div>
-        {% if bus.status %}<span class="bus-status"><span aria-hidden="true"></span>{{ bus.status }}</span>{% endif %}
-      </div>
-      <h3 class="bus-route" id="bus-{{ bus.vehicle_code }}-route">{{ bus.origin }} <span class="route-arrow" aria-hidden="true">→</span><span class="visually-hidden"> to </span> {{ bus.destination }}</h3>
-      <div class="bus-journey-details">
-        <span class="bus-distance">{% include "partials/icon.html" with name="pin" %}{{ bus.distance_km }} km away</span>
-        <span class="bus-eta">{% include "partials/icon.html" with name="clock" %}ETA <strong>{{ bus.eta_minutes }} min</strong></span>
-      </div>
-      <div class="bus-seat-availability">{% include "partials/icon.html" with name="seat" %}<span><strong>{{ bus.available_seats }}</strong> seats available</span></div>
-    </article>
-    {% endfor %}
-  </div>
-  {% elif search_query %}
-    {% include "partials/empty_state.html" with title="No buses match your search" description="Try another destination, route or bus code." icon="search" action_url=home_url action_label="Show all buses" %}
-  {% else %}
-    {% include "partials/empty_state.html" with description="Nearby buses will appear here when available." %}
-  {% endif %}
-{% endif %}
+<div id="nearby-state" class="empty-state" role="status">
+  <h3 id="nearby-state-title">Location required</h3>
+  <p id="nearby-state-description">Share your location to find buses near you. No location has been assumed.</p>
+</div>
+<div id="nearby-bus-list" class="nearby-bus-list" hidden></div>
+<template id="nearby-bus-template">
+  <article class="nearby-bus">
+    <div class="bus-card-heading">
+      <div class="bus-identity"><span class="bus-icon">{% include "partials/icon.html" with name="bus" %}</span><span class="bus-code" data-nearby="vehicle_id"></span></div>
+      <span class="bus-status"><span aria-hidden="true"></span>Live GPS</span>
+    </div>
+    <h3 class="bus-route" data-nearby="route"></h3>
+    <div class="bus-journey-details"><span class="bus-distance" data-nearby="distance"></span><span data-nearby="speed"></span></div>
+    <div class="bus-seat-availability">{% include "partials/icon.html" with name="seat" %}<span data-nearby="seats"></span></div>
+    <p class="nearby-source" data-nearby="updated"></p>
+    <a class="nearby-track-link" href="{% url 'dashboard:passenger-live' %}">View live map {% include "partials/icon.html" with name="arrow-right" %}</a>
+  </article>
+</template>

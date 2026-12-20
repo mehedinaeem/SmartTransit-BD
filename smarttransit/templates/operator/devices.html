@@ -1,0 +1,56 @@
+{% extends "base/operator_base.html" %}
+{% block title %}Devices | SmartTransit BD Operations{% endblock %}
+{% block content %}
+<header class="ops-page-head">
+  <div>
+    <p class="ops-breadcrumb">Operations / Devices</p>
+    <div class="d-flex align-items-center gap-2">
+      <h1>On-Board Hardware Devices</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo telemetry</span>{% endif %}
+    </div>
+    <p class="ops-page-subtitle">Provisioned GNSS trackers and Raspberry Pi cabin inference nodes.</p>
+  </div>
+</header>
+
+<section class="ops-panel">
+  <div class="ops-table-wrap">
+    <table class="ops-table">
+      <thead>
+        <tr>
+          <th scope="col">Device ID</th>
+          <th scope="col">Vehicle</th>
+          <th scope="col">Hardware Type</th>
+          <th scope="col">Status</th>
+          <th scope="col">Firmware</th>
+          <th scope="col">Last Seen</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if db_devices %}
+          {% for d in db_devices %}
+          <tr>
+            <th scope="row" class="ops-cell-primary">{{ d.device_identifier }}</th>
+            <td>{{ d.vehicle.vehicle_code }}</td>
+            <td>{{ d.get_device_type_display }}</td>
+            <td>{% include "components/status_badge.html" with label=d.active|yesno:"Active,Disabled" tone=d.active|yesno:"success,danger" %}</td>
+            <td>Provisioned</td>
+            <td>{% if d.last_seen %}{{ d.last_seen|timesince }} ago{% else %}Never{% endif %}</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          {% for d in demo_devices %}
+          <tr>
+            <th scope="row" class="ops-cell-primary">{{ d.identifier }}</th>
+            <td>{{ d.vehicle_code }}</td>
+            <td>{{ d.type }}</td>
+            <td>{% include "components/status_badge.html" with label=d.status tone=d.tone %}</td>
+            <td>{{ d.firmware }}</td>
+            <td>{{ d.last_seen|timesince }} ago</td>
+          </tr>
+          {% endfor %}
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

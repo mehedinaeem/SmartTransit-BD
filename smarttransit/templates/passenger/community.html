@@ -1,0 +1,119 @@
+{% extends "base/passenger_base.html" %}
+{% block title %}Transit Updates &amp; Reports | SmartTransit BD{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <h1>Transit Community</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo data</span>{% endif %}
+    </div>
+    <p class="page-subtitle">Operational corridor advisories and passenger issue reporting.</p>
+  </div>
+</header>
+
+{% if report_submitted %}
+<div class="alert alert-success app-alert mb-3" role="status">
+  <div class="alert-copy">Report submitted. Your corridor advisory has been logged for operations review.</div>
+</div>
+{% endif %}
+
+<nav class="community-tabs" aria-label="Community sections">
+  <a class="community-tab {% if active_tab == 'updates' %}is-active{% endif %}" href="{% url 'dashboard:passenger-community' %}?tab=updates">
+    {% include "partials/icon.html" with name="activity" %}
+    <span>Updates</span>
+  </a>
+  <a class="community-tab {% if active_tab == 'report' %}is-active{% endif %}" href="{% url 'dashboard:passenger-community' %}?tab=report">
+    {% include "partials/icon.html" with name="warning" %}
+    <span>Report an Issue</span>
+  </a>
+</nav>
+
+{% if active_tab == 'updates' %}
+<div class="category-chips" role="navigation" aria-label="Filter updates by category">
+  <a class="category-chip {% if not category_filter %}is-active{% endif %}" href="{% url 'dashboard:passenger-community' %}?tab=updates">All</a>
+  {% for cat in categories %}
+  <a class="category-chip {% if category_filter == cat %}is-active{% endif %}" href="{% url 'dashboard:passenger-community' %}?tab=updates&amp;category={{ cat|urlencode }}">{{ cat }}</a>
+  {% endfor %}
+</div>
+
+{% if updates %}
+<div class="bus-list">
+  {% for item in updates %}
+  <article class="update-row">
+    <div class="update-row-head">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        {% include "components/status_badge.html" with label=item.category tone=item.tone %}
+        <strong style="font-size: 0.84375rem; color: var(--st-navy);">{{ item.route }}</strong>
+      </div>
+      <span class="update-row-meta tabular-nums">{{ item.reported_at|timesince }} ago</span>
+    </div>
+    <p class="update-row-summary">{{ item.summary }}</p>
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 update-row-meta">
+      <span>Location: <strong style="color: var(--st-text);">{{ item.location }}</strong> · Vehicle: {{ item.vehicle_code }}</span>
+      <span>{{ item.source }} · <strong>{{ item.status }}</strong></span>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+  {% url 'dashboard:passenger-community' as comm_url %}
+  {% include "components/empty_state.html" with title="No updates in this category" description="All corridors are currently operating without reports in this category." icon="check-circle" action_url=comm_url action_label="View all updates" %}
+{% endif %}
+
+{% else %}
+<section class="booking-section" aria-labelledby="report-form-title">
+  <h2 id="report-form-title">Report a Transit Issue</h2>
+  <p class="text-muted mb-3" style="font-size: 0.8125rem;">
+    Reports are routed to SmartTransit BD dispatchers to warn other commuters and adjust schedules.
+  </p>
+
+  {% if form_error %}
+  <div class="alert alert-danger app-alert mb-3" role="alert">{{ form_error }}</div>
+  {% endif %}
+
+  <form method="post" action="{% url 'dashboard:passenger-community' %}?tab=report">
+    {% csrf_token %}
+    <div class="row g-3">
+      <div class="col-12 col-sm-6">
+        <label class="form-label" for="report-category">Category</label>
+        <select id="report-category" name="category" class="form-select" required>
+          <option value="">Select category…</option>
+          {% for cat in categories %}
+          <option value="{{ cat }}">{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-sm-6">
+        <label class="form-label" for="report-route">Route</label>
+        <select id="report-route" name="route" class="form-select">
+          {% for route in routes %}
+          <option value="{{ route.origin }} → {{ route.destination }}">{{ route.origin }} → {{ route.destination }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-sm-6">
+        <label class="form-label" for="report-location">Stop / Location</label>
+        <input id="report-location" name="location" type="text" class="form-control" placeholder="e.g. Mohakhali Bus Terminal, Netrokona Bus Stand">
+      </div>
+      <div class="col-12 col-sm-6">
+        <label class="form-label" for="report-vehicle">Vehicle (optional)</label>
+        <select id="report-vehicle" name="vehicle_code" class="form-select">
+          <option value="">Not vehicle-specific</option>
+          {% for bus in fleet %}
+          <option value="{{ bus.vehicle_code }}">{{ bus.vehicle_code }} ({{ bus.origin }} → {{ bus.destination }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="report-summary">Details</label>
+        <textarea id="report-summary" name="summary" rows="4" class="form-control" required placeholder="Describe traffic congestion, delay duration, safety concern, or lost item details…"></textarea>
+      </div>
+      <div class="col-12 d-flex justify-content-end gap-2">
+        <a class="btn btn-outline-secondary" href="{% url 'dashboard:passenger-community' %}?tab=updates">Cancel</a>
+        <button type="submit" class="btn btn-primary">Submit Report</button>
+      </div>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

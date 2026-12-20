@@ -3,6 +3,10 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
+from rest_framework.authentication import SessionAuthentication
+
+from apps.accounts.permissions import Capability, HasCapability
+from apps.vehicles.nearby import find_nearby_vehicles
 from rest_framework.parsers import JSONParser
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
@@ -13,6 +17,7 @@ from apps.vehicles.ingestion import ingest_vehicle_location
 
 from .serializers import (
     GPSIngestionErrorSerializer, GPSIngestionResponseSerializer, VehicleLocationPacketSerializer,
+    NearbyVehicleQuerySerializer, NearbyVehicleResponseSerializer,
 )
 
 
@@ -56,3 +61,23 @@ class VehicleLocationIngestionView(APIView):
             "location": result.location,
         }).data
         return Response(body, status=status.HTTP_200_OK if result.duplicate else status.HTTP_201_CREATED)
+
+
+@method_decorator(never_cache, name="dispatch")
+class NearbyVehiclesView(APIView):
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [HasCapability]
+    required_capability = Capability.VIEW_PUBLIC_TRANSPORT
+    renderer_classes = [JSONRenderer]
+    http_method_names = ['get', 'head', 'options']
+
+    @extend_schema(
+        operation_id='nearby_vehicles', tags=['Passenger vehicles'],
+        description='PostGIS radius search over fresh latest vehicle positions. Requires a browser session. Distances are straight-line kilometers; seat occupancy is currently unavailable (null). At most 100 results, nearest first.',
+        parameters=[NearbyVehicleQuerySerializer],
+        responses={200: NearbyVehicleResponseSerializer},
+    )
+    def get(self, request):
+        query = NearbyVehicleQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        return Response(NearbyVehicleResponseSerializer(find_nearby_vehicles(**query.validated_data)).data)

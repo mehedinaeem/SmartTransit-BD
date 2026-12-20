@@ -2,7 +2,7 @@
 
 ## Scope
 
-This stage supplies shared layouts, reusable partials, design tokens, and browser interactions. The foundation itself adds no dashboard pages or JavaScript build system. The [passenger home](PASSENGER_HOME.md) now uses it at `/app/` with explicitly labeled demo buses; other transport pages and API routes remain future work. Existing login/profile content uses the shared assets; the profile no longer duplicates its old header inside the passenger shell.
+This stage supplies shared layouts, reusable partials, design tokens, and browser interactions. The foundation itself adds no dashboard pages or JavaScript build system. The [passenger home](PASSENGER_HOME.md) now uses it at `/app/` with permission-based [nearby search](NEARBY_VEHICLES.md). The live map uses real GPS; booking and ticket pages remain future work. Existing login/profile content uses the shared assets; the profile no longer duplicates its old header inside the passenger shell.
 
 All browser libraries are versioned, prebuilt files served through Django static files. No Node.js or npm installation/build is required. Bootstrap owns dropdowns, the responsive offcanvas sidebar, modals, and toasts. Alpine owns small local navigation-group/message state. HTMX supports future HTML fragment requests. Vanilla JavaScript supplies lifecycle, notification, and CSRF wiring.
 

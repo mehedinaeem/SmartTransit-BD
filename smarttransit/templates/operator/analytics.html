@@ -1,0 +1,239 @@
+{% extends "base/operator_base.html" %}
+{% load static %}
+{% block title %}Analytics | SmartTransit BD Operations{% endblock %}
+{% block content %}
+<header class="ops-page-head">
+  <div>
+    <p class="ops-breadcrumb">Operations / Analytics</p>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h1>Transit Analytics</h1>
+      {% if is_demo_data and analytics.has_data %}<span class="demo-pill">Demo data</span>{% endif %}
+    </div>
+    <p class="ops-page-subtitle">Ridership demand, corridor occupancy, utilization, and booking volume.</p>
+  </div>
+  <div class="ops-head-actions">
+    <a class="btn {% if date_range == '24h' and analytics.has_data %}btn-navy{% else %}btn-outline-secondary{% endif %} btn-sm" href="?range=24h">24 Hours</a>
+    <a class="btn {% if date_range == '7d' and analytics.has_data %}btn-navy{% else %}btn-outline-secondary{% endif %} btn-sm" href="?range=7d">7 Days</a>
+    <a class="btn {% if date_range == '30d' and analytics.has_data %}btn-navy{% else %}btn-outline-secondary{% endif %} btn-sm" href="?range=30d">30 Days</a>
+    {% if analytics.has_data %}
+    <a class="btn btn-outline-secondary btn-sm" href="?state=empty">Preview Empty State</a>
+    {% else %}
+    <a class="btn btn-primary btn-sm" href="{% url 'dashboard:operator-analytics' %}">Show Demo Charts</a>
+    {% endif %}
+  </div>
+</header>
+
+{% if analytics.has_data %}
+<section class="ops-kpi-strip mb-3" style="grid-template-columns: repeat(4, minmax(0, 1fr));" aria-label="Analytics highlights">
+  {% for item in analytics.summary %}
+  <article class="ops-kpi-cell">
+    <h2 class="ops-kpi-label">{{ item.label }}</h2>
+    <p class="ops-kpi-value">{{ item.value }}</p>
+    <p class="ops-kpi-detail">{{ item.delta }}</p>
+  </article>
+  {% endfor %}
+</section>
+
+<div class="analytics-charts-grid">
+  <section class="ops-panel">
+    <header class="ops-panel-head">
+      <div>
+        <h2>Passengers by Hour</h2>
+        <p>Corridor boarding demand across service hours</p>
+      </div>
+    </header>
+    <div class="chart-canvas-wrap">
+      <canvas id="chart-passengers-hour" aria-label="Passengers by hour chart"></canvas>
+    </div>
+  </section>
+
+  <section class="ops-panel">
+    <header class="ops-panel-head">
+      <div>
+        <h2>Occupancy by Route</h2>
+        <p>Average cabin load factor (%) per corridor</p>
+      </div>
+    </header>
+    <div class="chart-canvas-wrap">
+      <canvas id="chart-occupancy-route" aria-label="Occupancy by route chart"></canvas>
+    </div>
+  </section>
+
+  <section class="ops-panel">
+    <header class="ops-panel-head">
+      <div>
+        <h2>Vehicle Utilization</h2>
+        <p>Scheduled service utilization (%) by vehicle</p>
+      </div>
+    </header>
+    <div class="chart-canvas-wrap">
+      <canvas id="chart-vehicle-util" aria-label="Vehicle utilization chart"></canvas>
+    </div>
+  </section>
+
+  <section class="ops-panel">
+    <header class="ops-panel-head">
+      <div>
+        <h2>Bookings Over Time</h2>
+        <p>Daily reservation trend across the selected window</p>
+      </div>
+    </header>
+    <div class="chart-canvas-wrap">
+      <canvas id="chart-bookings-time" aria-label="Bookings over time chart"></canvas>
+    </div>
+  </section>
+</div>
+
+<section class="ops-panel">
+  <header class="ops-panel-head">
+    <div>
+      <h2>Popular Routes</h2>
+      <p>Top corridors ranked by passenger volume and fare turnover</p>
+    </div>
+  </header>
+  <div class="ops-table-wrap">
+    <table class="ops-table">
+      <thead>
+        <tr>
+          <th scope="col">Route</th>
+          <th scope="col">Completed Trips</th>
+          <th scope="col">Passengers</th>
+          <th scope="col">Avg Occupancy</th>
+          <th scope="col">Estimated Fare Volume</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in analytics.popular_routes %}
+        <tr>
+          <th scope="row" class="ops-cell-primary">{{ row.route }}</th>
+          <td>{{ row.trips }}</td>
+          <td>{{ row.passengers }}</td>
+          <td>
+            <div class="occ-inline">
+              <span class="occ-mini-bar"><span style="width: {{ row.avg_occupancy }}%;"></span></span>
+              <span>{{ row.avg_occupancy }}%</span>
+            </div>
+          </td>
+          <td>{{ row.revenue }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{{ analytics|json_script:"analytics-data" }}
+{% else %}
+  {% url 'dashboard:operator-analytics' as analytics_url %}
+  {% include "components/empty_state.html" with title="Insufficient data" description="Not enough completed trips, GPS logs, or bookings have been recorded in this time window to compute reliable transit analytics." icon="chart" action_url=analytics_url action_label="Load demo dataset" %}
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+{% if analytics.has_data %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+<script defer>
+window.addEventListener("DOMContentLoaded", () => {
+  const raw = document.getElementById("analytics-data");
+  if (!raw || !window.Chart) return;
+  const data = JSON.parse(raw.textContent);
+
+  Chart.defaults.font.family = '"Inter", system-ui, sans-serif';
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = "#667085";
+
+  const baseGrid = { color: "#EEF2F6" };
+
+  new Chart(document.getElementById("chart-passengers-hour"), {
+    type: "bar",
+    data: {
+      labels: data.passengers_by_hour.labels,
+      datasets: [{
+        label: "Passengers",
+        data: data.passengers_by_hour.values,
+        backgroundColor: "#1473E6",
+        borderRadius: 4,
+        maxBarThickness: 28,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: baseGrid } },
+    },
+  });
+
+  new Chart(document.getElementById("chart-occupancy-route"), {
+    type: "bar",
+    data: {
+      labels: data.occupancy_by_route.labels,
+      datasets: [{
+        label: "Occupancy %",
+        data: data.occupancy_by_route.values,
+        backgroundColor: "#081A2C",
+        borderRadius: 4,
+        barThickness: 18,
+      }],
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, max: 100, grid: baseGrid, ticks: { callback: (v) => v + "%" } },
+        y: { grid: { display: false } },
+      },
+    },
+  });
+
+  new Chart(document.getElementById("chart-vehicle-util"), {
+    type: "bar",
+    data: {
+      labels: data.vehicle_utilization.labels,
+      datasets: [{
+        label: "Utilization %",
+        data: data.vehicle_utilization.values,
+        backgroundColor: data.vehicle_utilization.values.map((v) => (v < 40 ? "#DC2626" : v >= 85 ? "#16A34A" : "#1473E6")),
+        borderRadius: 4,
+        maxBarThickness: 32,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, max: 100, grid: baseGrid, ticks: { callback: (v) => v + "%" } },
+      },
+    },
+  });
+
+  new Chart(document.getElementById("chart-bookings-time"), {
+    type: "line",
+    data: {
+      labels: data.bookings_over_time.labels,
+      datasets: [{
+        label: "Bookings",
+        data: data.bookings_over_time.values,
+        borderColor: "#1473E6",
+        backgroundColor: "rgba(20, 115, 230, 0.08)",
+        borderWidth: 2,
+        pointRadius: 3.5,
+        pointBackgroundColor: "#1473E6",
+        tension: 0.25,
+        fill: true,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: baseGrid } },
+    },
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

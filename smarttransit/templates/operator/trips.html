@@ -1,0 +1,49 @@
+{% extends "base/operator_base.html" %}
+{% block title %}Trips | SmartTransit BD Operations{% endblock %}
+{% block content %}
+<header class="ops-page-head">
+  <div>
+    <p class="ops-breadcrumb">Operations / Trips</p>
+    <div class="d-flex align-items-center gap-2">
+      <h1>Active &amp; Scheduled Trips</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo data</span>{% endif %}
+    </div>
+    <p class="ops-page-subtitle">Live dispatch schedule, next stops, and per-trip seat occupancy.</p>
+  </div>
+</header>
+
+<section class="ops-panel">
+  <div class="ops-table-wrap">
+    <table class="ops-table">
+      <thead>
+        <tr>
+          <th scope="col">Trip ID</th>
+          <th scope="col">Vehicle</th>
+          <th scope="col">Route</th>
+          <th scope="col">Departure</th>
+          <th scope="col">Next Stop</th>
+          <th scope="col">Occupancy</th>
+          <th scope="col">Status</th>
+          <th scope="col" class="text-end">Inspect</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in trips %}
+        <tr>
+          <th scope="row" class="ops-cell-primary">TRP-{{ t.trip_id|stringformat:"04d" }}</th>
+          <td>{{ t.vehicle_code }}</td>
+          <td>{{ t.origin }} → {{ t.destination }}</td>
+          <td>{{ t.departure_time|date:"H:i" }}</td>
+          <td>{{ t.next_stop }}</td>
+          <td>{{ t.occupied_seats }} / {{ t.capacity }}</td>
+          <td>{% include "components/status_badge.html" with label=t.status_label tone=t.badge_tone %}</td>
+          <td class="text-end">
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:operator-occupancy' %}?vehicle={{ t.vehicle_code|urlencode }}">Seats</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

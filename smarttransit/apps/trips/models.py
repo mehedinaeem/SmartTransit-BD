@@ -1,5 +1,8 @@
-"""Scheduled vehicle journeys; booking and dispatch services come later."""
+"""Scheduled vehicle journeys, progress and optional per-seat fares."""
 from django.db import models
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
+from decimal import Decimal
 
 
 class Trip(models.Model):
@@ -15,6 +18,24 @@ class Trip(models.Model):
     expected_arrival_time = models.DateTimeField()
     actual_arrival_time = models.DateTimeField(null=True, blank=True)
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.SCHEDULED)
+    occupied_seats = models.PositiveSmallIntegerField(null=True, blank=True)
+    fare = models.DecimalField(
+        max_digits=8, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal('0'))],
+        help_text='Per-seat fare in BDT; blank means not configured.',
+    )
+    next_stop = models.ForeignKey(
+        "routes.Stop", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="approaching_trips",
+    )
+
+    def clean(self):
+        super().clean()
+        if self.next_stop_id and self.next_stop.route_id != self.route_id:
+            raise ValidationError({"next_stop": "The next stop must belong to this trip's route."})
+        if (self.occupied_seats is not None and self.vehicle_id
+                and self.occupied_seats > self.vehicle.capacity):
+            raise ValidationError({"occupied_seats": "Occupancy cannot exceed vehicle capacity."})
 
     class Meta:
         ordering = ["-departure_time", "-pk"]
@@ -23,6 +44,10 @@ class Trip(models.Model):
             models.Index(fields=["status", "departure_time"], name="trip_status_departure_idx"),
         ]
         constraints = [
+            models.CheckConstraint(
+                condition=models.Q(fare__isnull=True) | models.Q(fare__gte=0),
+                name='trip_fare_nonnegative',
+            ),
             models.UniqueConstraint(
                 fields=["vehicle", "departure_time"], condition=~models.Q(status="CANCELLED"),
                 name="trip_vehicle_departure_unique",

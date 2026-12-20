@@ -1,0 +1,62 @@
+{% extends "base/operator_base.html" %}
+{% block title %}Bookings | SmartTransit BD Operations{% endblock %}
+{% block content %}
+<header class="ops-page-head">
+  <div>
+    <p class="ops-breadcrumb">Operations / Bookings</p>
+    <div class="d-flex align-items-center gap-2">
+      <h1>Seat Bookings Ledger</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo data</span>{% endif %}
+    </div>
+    <p class="ops-page-subtitle">Recent passenger reservations, seats, and prototype payment channels.</p>
+  </div>
+</header>
+
+<section class="ops-panel">
+  <div class="ops-table-wrap">
+    <table class="ops-table">
+      <thead>
+        <tr>
+          <th scope="col">Reference</th>
+          <th scope="col">Passenger</th>
+          <th scope="col">Vehicle / Seat</th>
+          <th scope="col">Route</th>
+          <th scope="col">Fare</th>
+          <th scope="col">Payment</th>
+          <th scope="col">Status</th>
+          <th scope="col">Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if db_bookings %}
+          {% for b in db_bookings %}
+          <tr>
+            <th scope="row" class="ops-cell-primary">{{ b.reference }}</th>
+            <td>{{ b.passenger_name }}<span class="ops-cell-sub">{{ b.phone }}</span></td>
+            <td>{{ b.trip.vehicle.vehicle_code }} · Seat {{ b.seat.seat_code }}</td>
+            <td>{{ b.trip.route.origin }} → {{ b.trip.route.destination }}</td>
+            <td>{% if b.fare != None %}৳{{ b.fare|floatformat:0 }}{% else %}—{% endif %}</td>
+            <td>{{ b.get_payment_method_display|default:"—" }}</td>
+            <td>{% include "components/status_badge.html" with label=b.get_status_display tone="info" %}</td>
+            <td>{{ b.created_at|date:"d M · H:i" }}</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          {% for b in demo_bookings %}
+          <tr>
+            <th scope="row" class="ops-cell-primary">{{ b.reference }}</th>
+            <td>{{ b.passenger }}<span class="ops-cell-sub">{{ b.phone }}</span></td>
+            <td>{{ b.vehicle }} · Seat {{ b.seat }}</td>
+            <td>{{ b.route }}</td>
+            <td>৳{{ b.fare }}</td>
+            <td>{{ b.payment }}</td>
+            <td>{% include "components/status_badge.html" with label=b.status tone=b.tone %}</td>
+            <td>{{ b.created_at|timesince }} ago</td>
+          </tr>
+          {% endfor %}
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

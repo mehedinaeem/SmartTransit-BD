@@ -1,3 +1,5 @@
-"""Reserved for future app URLs; not mounted yet."""
+from django.urls import path
+from .views import OccupancyIngestionView
 
-urlpatterns = []
+app_name = 'occupancy'
+urlpatterns = [path('', OccupancyIngestionView.as_view(), name='ingest')]

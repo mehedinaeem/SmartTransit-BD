@@ -1,0 +1,33 @@
+<aside class="operator-sidebar offcanvas-lg offcanvas-start" id="operator-sidebar" tabindex="-1" aria-labelledby="operator-sidebar-title">
+  <a class="operator-sidebar-brand d-none d-lg-flex" href="{% url 'dashboard:operator-overview' %}">
+    <span class="brand-mark">{% include "partials/icon.html" with name="bus" %}</span>
+    <span>SmartTransit <span class="brand-country">BD</span></span>
+  </a>
+  <div class="offcanvas-header d-lg-none">
+    <h2 class="offcanvas-title fs-6 fw-bold" id="operator-sidebar-title">SmartTransit Operations</h2>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#operator-sidebar" aria-label="Close navigation"></button>
+  </div>
+  <div class="offcanvas-body">
+    <span class="sidebar-section-label">Fleet Operations</span>
+    <nav class="sidebar-nav" aria-label="Operator navigation">
+      {% include "partials/navigation_links.html" with nav_items=operator_navigation %}
+    </nav>
+    {% if operator_management_navigation %}
+    <div class="mt-3 pt-2 border-top" style="border-color: var(--st-navy-border) !important;" x-data="navigationGroup">
+      <button class="app-nav-link w-100 justify-content-between" type="button" @click="toggle" :aria-expanded="expanded" aria-expanded="true" aria-controls="management-navigation">
+        <span>Administration</span>
+        {% include "partials/icon.html" with name="chevron-down" %}
+      </button>
+      <div id="management-navigation" x-show="expanded">
+        {% include "partials/navigation_links.html" with nav_items=operator_management_navigation %}
+      </div>
+    </div>
+    {% endif %}
+    <div class="sidebar-footer">
+      <a class="sidebar-switch-link" href="{% url 'dashboard:passenger-home' %}">
+        {% include "partials/icon.html" with name="external-link" %}
+        <span>Passenger App</span>
+      </a>
+    </div>
+  </div>
+</aside>

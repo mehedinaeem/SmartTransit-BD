@@ -1,3 +1,9 @@
-"""Reserved for future app URLs; not mounted yet."""
+from django.urls import path
 
-urlpatterns = []
+from .views import TripSeatsView
+
+app_name = 'trips'
+
+urlpatterns = [
+    path('<int:trip_id>/seats/', TripSeatsView.as_view(), name='seats'),
+]

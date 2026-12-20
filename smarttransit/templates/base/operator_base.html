@@ -1,13 +1,17 @@
 {% extends "base/base.html" %}
+{% load static %}
 {% block body_class %}operator-shell{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/operator.css' %}">{% block operator_css %}{% endblock %}{% endblock %}
 {% block layout %}
-  {% include "partials/navbar.html" with shell="operator" %}
   <div class="operator-frame">
-    {% include "partials/sidebar.html" %}
-    <main id="main-content" class="operator-main app-content" tabindex="-1">
-      {% include "partials/alerts.html" %}
-      {% block page_header %}{% endblock %}
-      {% block content %}{% endblock %}
-    </main>
+    {% include "components/operator_sidebar.html" %}
+    <div class="operator-column">
+      {% include "components/operator_topbar.html" %}
+      <main id="main-content" class="operator-main app-content" tabindex="-1">
+        {% include "partials/alerts.html" %}
+        {% block page_header %}{% endblock %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
   </div>
 {% endblock %}

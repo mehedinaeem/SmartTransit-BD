@@ -1,0 +1,6 @@
+<section class="empty-state" aria-label="{{ title|default:'No data available' }}">
+  <span class="empty-state-icon">{% include "partials/icon.html" with name=icon|default:"bus" %}</span>
+  <h2>{{ title|default:"No data available" }}</h2>
+  {% if description %}<p>{{ description }}</p>{% endif %}
+  {% if action_url and action_label %}<a class="btn btn-primary btn-sm" href="{{ action_url }}">{{ action_label }}</a>{% endif %}
+</section>

@@ -18,6 +18,9 @@ def reject_json_constant(value):
 
 
 class VehicleLocationConsumer(AsyncJsonWebsocketConsumer):
+    group_name = VEHICLE_LOCATION_GROUP
+    stream_description = 'vehicle location'
+
     async def __call__(self, scope, receive, send):
         self.connected = False
         self.group_attempted = False
@@ -61,7 +64,7 @@ class VehicleLocationConsumer(AsyncJsonWebsocketConsumer):
         self.group_attempted = True
         try:
             await asyncio.wait_for(
-                self.channel_layer.group_add(VEHICLE_LOCATION_GROUP, self.channel_name),
+                self.channel_layer.group_add(self.group_name, self.channel_name),
                 timeout=settings.VEHICLE_WS_REDIS_TIMEOUT_SECONDS,
             )
             return True
@@ -77,7 +80,7 @@ class VehicleLocationConsumer(AsyncJsonWebsocketConsumer):
         self.group_attempted = False
         try:
             await asyncio.wait_for(
-                self.channel_layer.group_discard(VEHICLE_LOCATION_GROUP, self.channel_name),
+                self.channel_layer.group_discard(self.group_name, self.channel_name),
                 timeout=settings.VEHICLE_WS_REDIS_TIMEOUT_SECONDS,
             )
         except CHANNEL_FAILURES:
@@ -116,7 +119,7 @@ class VehicleLocationConsumer(AsyncJsonWebsocketConsumer):
             if await self.join_group():
                 await self.send_json({"type": "pong"})
         else:
-            await self.message_error("unsupported_message", "This is a read-only vehicle location stream.")
+            await self.message_error("unsupported_message", f"This is a read-only {self.stream_description} stream.")
 
     async def message_error(self, code, detail):
         await self.send_json({"type": "error", "code": code, "detail": detail})

@@ -1,17 +1,41 @@
-{% extends "passenger/base.html" %}
-{% block title %}Your profile | SmartTransit BD{% endblock %}
+{% extends "base/passenger_base.html" %}
+{% block title %}Profile | SmartTransit BD{% endblock %}
 {% block content %}
-<div class="account-shell">
-  <section class="account-panel" aria-labelledby="profile-title">
-    <h1 id="profile-title">Your profile</h1>
-    <p class="muted">Your SmartTransit BD account information.</p>
-    <dl class="profile-details">
-      <dt>Name</dt><dd>{{ profile_user.name }}</dd>
-      <dt>Email</dt><dd>{{ profile_user.email }}</dd>
-      <dt>Phone</dt><dd>{{ profile_user.phone|default:"Not provided" }}</dd>
-      <dt>Role</dt><dd>{{ profile_user.get_role_display }}</dd>
-      <dt>Joined</dt><dd>{{ profile_user.created_at|date:"j F Y" }}</dd>
-    </dl>
-  </section>
+<header class="page-header">
+  <div class="d-flex align-items-center gap-3">
+    <span class="avatar-chip avatar-chip--lg">{{ display_user.initials }}</span>
+    <div>
+      <h1>{{ profile_user.name }}</h1>
+      <p class="page-subtitle">{{ profile_user.get_role_display }}</p>
+    </div>
+  </div>
+  {% if is_demo_data %}<span class="demo-pill">Preview account</span>{% endif %}
+</header>
+
+<section class="st-card p-3 mb-3" aria-labelledby="profile-info-title">
+  <h2 id="profile-info-title" class="h6 fw-bold mb-0" style="color: var(--st-navy);">Account Information</h2>
+  <dl class="profile-details">
+    <dt>Full Name</dt><dd>{{ profile_user.name }}</dd>
+    <dt>Email</dt><dd>{{ profile_user.email }}</dd>
+    <dt>Phone</dt><dd>{{ profile_user.phone|default:"Not provided" }}</dd>
+    <dt>Role</dt><dd>{{ profile_user.get_role_display }}</dd>
+    <dt>Member Since</dt><dd>{{ profile_user.created_at|date:"j F Y" }}</dd>
+  </dl>
+</section>
+
+<div class="d-flex flex-wrap gap-2">
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:passenger-tickets' %}">My Tickets</a>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:passenger-community' %}">Community Updates</a>
+  {% if can_access_operator %}
+  <a class="btn btn-navy btn-sm" href="{% url 'dashboard:operator-overview' %}">Open Operator Dashboard</a>
+  {% endif %}
+  {% if request.user.is_authenticated %}
+  <form method="post" action="{% url 'accounts:logout' %}" class="ms-auto">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline-secondary btn-sm">Sign out</button>
+  </form>
+  {% else %}
+  <a class="btn btn-primary btn-sm ms-auto" href="{% url 'accounts:login' %}">Sign in</a>
+  {% endif %}
 </div>
 {% endblock %}

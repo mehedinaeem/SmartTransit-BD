@@ -1,0 +1,58 @@
+{% extends "base/operator_base.html" %}
+{% block title %}Settings | SmartTransit BD Operations{% endblock %}
+{% block content %}
+<header class="ops-page-head">
+  <div>
+    <p class="ops-breadcrumb">Operations / Settings</p>
+    <h1>Operations Configuration</h1>
+    <p class="ops-page-subtitle">Active runtime telemetry thresholds and regional operating parameters.</p>
+  </div>
+</header>
+
+<div class="row g-3">
+  <div class="col-12 col-lg-6">
+    <section class="ops-panel">
+      <header class="ops-panel-head">
+        <div>
+          <h2>Telemetry Freshness &amp; Inference Thresholds</h2>
+          <p>Read from Django runtime configuration</p>
+        </div>
+      </header>
+      <div class="ops-panel-body">
+        <dl class="profile-details mt-0">
+          <dt>GPS Stale Threshold</dt><dd>{{ gps_stale_after }} seconds</dd>
+          <dt>Occupancy Stale Window</dt><dd>{{ occupancy_stale_after }} seconds</dd>
+          <dt>Min CV Confidence</dt><dd>{{ occupancy_min_confidence }}%</dd>
+          <dt>Operating Time Zone</dt><dd>{{ timezone_name }}</dd>
+        </dl>
+      </div>
+    </section>
+  </div>
+  <div class="col-12 col-lg-6">
+    <section class="ops-panel">
+      <header class="ops-panel-head">
+        <div>
+          <h2>System Readiness</h2>
+          <p>Current deployment status across platform components</p>
+        </div>
+      </header>
+      <div class="ops-panel-body">
+        <div class="module-status-list">
+          <div class="module-status-item">
+            <div class="module-status-top"><strong>Django Backend &amp; Channels</strong>{% include "components/status_badge.html" with label="Connected" tone="success" %}</div>
+            <p>REST APIs, PostGIS spatial storage, and WebSocket consumers active.</p>
+          </div>
+          <div class="module-status-item">
+            <div class="module-status-top"><strong>CV Seat Occupancy Model</strong>{% include "components/status_badge.html" with label="Training & Testing" tone="warning" %}</div>
+            <p>Evaluation ongoing on cabin test datasets.</p>
+          </div>
+          <div class="module-status-item">
+            <div class="module-status-top"><strong>Raspberry Pi Edge Hardware</strong>{% include "components/status_badge.html" with label="Integration In Progress" tone="info" %}</div>
+            <p>Field unit provisioning and telemetry signing in progress.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

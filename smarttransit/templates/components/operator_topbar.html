@@ -1,0 +1,36 @@
+<header class="operator-topbar">
+  <div class="operator-topbar-left">
+    <button class="icon-button d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#operator-sidebar" aria-controls="operator-sidebar" aria-expanded="false" aria-label="Open operations navigation">
+      {% include "partials/icon.html" with name="menu" %}
+    </button>
+    <form class="topbar-search" role="search" method="get" action="{% url 'dashboard:operator-vehicles' %}">
+      {% include "partials/icon.html" with name="search" %}
+      <label class="visually-hidden" for="operator-global-search">Search fleet</label>
+      <input id="operator-global-search" name="q" type="search" placeholder="Search vehicle, route, or registration…">
+    </form>
+  </div>
+  <div class="operator-topbar-right">
+    <a class="icon-button notif-button" href="{% url 'dashboard:operator-alerts' %}" aria-label="Operations alerts{% if open_alert_count != None %} ({{ open_alert_count }} open){% endif %}">
+      {% include "partials/icon.html" with name="bell" %}
+      {% if open_alert_count %}<span class="notif-count">{{ open_alert_count }}</span>{% endif %}
+    </a>
+    <div class="dropdown">
+      <button class="account-menu-button" id="operator-account-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Operator profile menu">
+        <span class="avatar-chip">{{ display_user.initials }}</span>
+        <span class="account-name d-none d-sm-inline">{{ display_user.name }}</span>
+        <span class="d-none d-sm-inline">{% include "partials/icon.html" with name="chevron-down" %}</span>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="operator-account-menu">
+        <li><a class="dropdown-item" href="{% url 'dashboard:operator-settings' %}">Console Settings</a></li>
+        <li><a class="dropdown-item" href="{% url 'dashboard:passenger-home' %}">Passenger App</a></li>
+        {% if request.user.is_authenticated %}
+        <li><hr class="dropdown-divider"></li>
+        <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="dropdown-item" type="submit">Sign out</button></form></li>
+        {% else %}
+        <li><hr class="dropdown-divider"></li>
+        <li><a class="dropdown-item" href="{% url 'accounts:login' %}">Sign in</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</header>

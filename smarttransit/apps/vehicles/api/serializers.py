@@ -96,3 +96,40 @@ class GPSIngestionResponseSerializer(serializers.Serializer):
 class GPSIngestionErrorSerializer(serializers.Serializer):
     success = serializers.BooleanField()
     error = serializers.DictField()
+
+
+class NearbyVehicleQuerySerializer(serializers.Serializer):
+    latitude = FiniteCoordinateField(min_value=-90, max_value=90)
+    longitude = FiniteCoordinateField(min_value=-180, max_value=180)
+    radius_km = FiniteCoordinateField(min_value=0.1, max_value=50, default=5)
+    route_id = serializers.IntegerField(min_value=1, required=False)
+    q = serializers.CharField(max_length=100, required=False, default='', allow_blank=True)
+
+
+class NearbyRouteSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    origin = serializers.CharField()
+    destination = serializers.CharField()
+
+
+class NearbyVehicleSerializer(serializers.Serializer):
+    vehicle_id = serializers.CharField()
+    route = NearbyRouteSerializer(allow_null=True)
+    latitude = serializers.FloatField()
+    longitude = serializers.FloatField()
+    distance_km = serializers.FloatField()
+    speed = serializers.FloatField()
+    heading = serializers.FloatField()
+    available_seats = serializers.IntegerField(allow_null=True)
+    last_update = serializers.DateTimeField(default_timezone=dt_timezone.utc)
+    status = serializers.CharField()
+
+
+class NearbyVehicleResponseSerializer(serializers.Serializer):
+    results = NearbyVehicleSerializer(many=True)
+    count = serializers.IntegerField()
+    limit = serializers.IntegerField()
+    truncated = serializers.BooleanField()
+    server_time = serializers.DateTimeField(default_timezone=dt_timezone.utc)
+    stale_after_seconds = serializers.IntegerField()

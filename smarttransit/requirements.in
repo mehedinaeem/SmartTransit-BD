@@ -11,3 +11,6 @@ django-cors-headers>=4.9,<5
 django-filter>=25.2,<26
 drf-spectacular[sidecar]>=0.28,<1
 python-dotenv>=1.1,<2
+
+# Server-side digital ticket QR codes (SVG, no image or Node.js toolchain).
+qrcode>=8.2,<9

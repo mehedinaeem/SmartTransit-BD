@@ -1,0 +1,20 @@
+.journey-heading { margin-bottom: 1.5rem; }
+.journey-heading h1 { font-size: 2rem; font-weight: 750; margin: .4rem 0; }
+.route-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; }
+.journey-card { border: 1px solid #dce5ed; border-radius: 18px; padding: 1.5rem; margin-bottom: 1rem; background: #fff; }
+.journey-card h2 { font-size: 1.3rem; font-weight: 700; }
+.journey-card h3 { font-size: 1rem; font-weight: 650; }
+.journey-stops { padding-left: 1.4rem; margin: 1.5rem 0; }
+.journey-stops li { padding: .7rem .3rem; border-bottom: 1px solid #edf1f5; }
+.journey-stops span { display: block; color: #536574; font-size: .875rem; margin-top: .2rem; }
+.route-buses { list-style: none; padding: 0; }
+.route-buses a { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding: .8rem 0; }
+.bus-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; }
+.bus-metrics dt { color: #536574; font-weight: 500; font-size: .9rem; }
+.bus-metrics dd { font-size: 1.2rem; font-weight: 650; margin-top: .3rem; }
+.journey-actions { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.5rem; }
+.seat-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(65px, 1fr)); gap: .7rem; list-style: none; padding: 0; }
+.seat { border: 1px solid #b9c9d5; background: #f0f5f9; border-radius: 8px; padding: .8rem; text-align: center; }
+.seat small { display: block; }
+.seat-blocked { background: #eee; color: #626262; }
+#seats { scroll-margin-top: 5rem; }

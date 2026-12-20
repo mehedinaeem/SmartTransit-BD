@@ -1,0 +1,46 @@
+{% extends "base/operator_base.html" %}
+{% block title %}Community Reports | SmartTransit BD Operations{% endblock %}
+{% block content %}
+<header class="ops-page-head">
+  <div>
+    <p class="ops-breadcrumb">Operations / Community</p>
+    <div class="d-flex align-items-center gap-2">
+      <h1>Passenger Reports &amp; Advisories</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo data</span>{% endif %}
+    </div>
+    <p class="ops-page-subtitle">Triage corridor traffic, crowding, safety, and lost-and-found submissions.</p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:passenger-community' %}">View Passenger Feed</a>
+</header>
+
+<section class="ops-panel">
+  <div class="ops-table-wrap">
+    <table class="ops-table">
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Category</th>
+          <th scope="col">Corridor / Location</th>
+          <th scope="col">Vehicle</th>
+          <th scope="col">Summary</th>
+          <th scope="col">Status</th>
+          <th scope="col">Reported</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in updates %}
+        <tr>
+          <th scope="row" class="ops-cell-primary">{{ item.id }}</th>
+          <td>{% include "components/status_badge.html" with label=item.category tone=item.tone %}</td>
+          <td>{{ item.route }}<span class="ops-cell-sub">{{ item.location }}</span></td>
+          <td>{{ item.vehicle_code }}</td>
+          <td style="max-width: 24rem;">{{ item.summary }}</td>
+          <td>{% include "components/status_badge.html" with label=item.status tone="neutral" %}</td>
+          <td class="text-nowrap">{{ item.reported_at|timesince }} ago</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

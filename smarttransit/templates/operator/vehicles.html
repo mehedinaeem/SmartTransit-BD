@@ -1,0 +1,116 @@
+{% extends "base/operator_base.html" %}
+{% block title %}Vehicles | SmartTransit BD Operations{% endblock %}
+{% block content %}
+<header class="ops-page-head">
+  <div>
+    <p class="ops-breadcrumb">Operations / Vehicles</p>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h1>Fleet Vehicles</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo data</span>{% endif %}
+    </div>
+    <p class="ops-page-subtitle">Showing {{ filtered_count }} of {{ total_count }} registered vehicles.</p>
+  </div>
+  <div class="ops-head-actions">
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:operator-fleet' %}">Live Fleet Map</a>
+    <a class="btn btn-primary btn-sm" href="{% url 'dashboard:operator-occupancy' %}">Seat Monitoring</a>
+  </div>
+</header>
+
+<section class="ops-panel">
+  <form class="ops-toolbar" method="get" action="{% url 'dashboard:operator-vehicles' %}" role="search">
+    <div class="ops-toolbar-filters">
+      <input name="q" type="search" class="form-control form-control-sm" style="width: 15rem;" value="{{ query }}" placeholder="Search code, reg, route…">
+      <select name="status" class="form-select form-select-sm" style="width: auto;" aria-label="Filter by status">
+        <option value="ALL" {% if status_filter == "ALL" %}selected{% endif %}>All statuses</option>
+        <option value="ON_ROUTE" {% if status_filter == "ON_ROUTE" %}selected{% endif %}>On Route</option>
+        <option value="STOPPED" {% if status_filter == "STOPPED" %}selected{% endif %}>Stopped</option>
+        <option value="DELAYED" {% if status_filter == "DELAYED" %}selected{% endif %}>Delayed</option>
+        <option value="OFFLINE" {% if status_filter == "OFFLINE" %}selected{% endif %}>Offline</option>
+      </select>
+      <select name="route" class="form-select form-select-sm" style="width: auto;" aria-label="Filter by route">
+        <option value="">All routes</option>
+        {% for r in available_routes %}
+        <option value="{{ r }}" {% if route_filter == r %}selected{% endif %}>{{ r }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+      {% if query or status_filter != "ALL" or route_filter %}
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:operator-vehicles' %}">Clear</a>
+      {% endif %}
+    </div>
+    <span class="text-muted tabular-nums" style="font-size: 0.78rem;">{{ filtered_count }} result{{ filtered_count|pluralize }}</span>
+  </form>
+
+  {% if page_obj %}
+  <div class="ops-table-wrap">
+    <table class="ops-table">
+      <thead>
+        <tr>
+          <th scope="col">Vehicle</th>
+          <th scope="col">Registration</th>
+          <th scope="col">Route</th>
+          <th scope="col">Status</th>
+          <th scope="col">Occupancy</th>
+          <th scope="col">Speed</th>
+          <th scope="col">GPS</th>
+          <th scope="col">Last Update</th>
+          <th scope="col" class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in page_obj %}
+        <tr>
+          <th scope="row" class="ops-cell-primary">{{ row.vehicle_code }}</th>
+          <td>{{ row.registration_number }}</td>
+          <td>{{ row.route }}</td>
+          <td>{% include "components/status_badge.html" with label=row.status_label tone=row.badge_tone %}</td>
+          <td>
+            <div class="occ-inline">
+              <span class="occ-mini-bar"><span style="width: {{ row.occupancy_pct }}%;"></span></span>
+              <span>{{ row.occupancy }}</span>
+            </div>
+          </td>
+          <td>{% if row.speed_kmh != None %}{{ row.speed_kmh }} km/h{% else %}—{% endif %}</td>
+          <td>{% include "components/status_badge.html" with label=row.gps_status tone=row.gps_tone %}</td>
+          <td>
+            {% if row.gps_age_seconds != None %}
+              {% if row.gps_age_seconds < 60 %}{{ row.gps_age_seconds }} sec ago{% else %}{{ row.last_update|timesince }} ago{% endif %}
+            {% else %}
+              {{ row.last_update|date:"H:i" }}
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <div class="d-inline-flex gap-1">
+              <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:operator-fleet' %}?bus={{ row.vehicle_code|urlencode }}">Track</a>
+              <a class="btn btn-outline-primary btn-sm" href="{% url 'dashboard:operator-occupancy' %}?vehicle={{ row.vehicle_code|urlencode }}">Seats</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="ops-pagination">
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    <div class="d-flex gap-2">
+      {% if page_obj.has_previous %}
+      <a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}&amp;q={{ query|urlencode }}&amp;status={{ status_filter|urlencode }}">Previous</a>
+      {% else %}
+      <button class="btn btn-outline-secondary btn-sm" disabled>Previous</button>
+      {% endif %}
+      {% if page_obj.has_next %}
+      <a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.next_page_number }}&amp;q={{ query|urlencode }}&amp;status={{ status_filter|urlencode }}">Next</a>
+      {% else %}
+      <button class="btn btn-outline-secondary btn-sm" disabled>Next</button>
+      {% endif %}
+    </div>
+  </footer>
+  {% else %}
+  <div class="p-4">
+    {% url 'dashboard:operator-vehicles' as vehicles_url %}
+    {% include "components/empty_state.html" with title="No matching vehicles" description="Adjust search or filter criteria to inspect registered vehicles." icon="bus" action_url=vehicles_url action_label="Reset filters" %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

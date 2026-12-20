@@ -54,7 +54,7 @@ class DeviceKeyAuthentication(BaseAuthentication):
         return DevicePrincipal(device), device
 
     def authenticate_header(self, request):
-        return 'DeviceKey realm="gps-ingestion"'
+        return 'DeviceKey realm="device-ingestion"'
 
 
 class IsGPSDevice(BasePermission):

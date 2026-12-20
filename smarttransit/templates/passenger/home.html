@@ -1,42 +1,72 @@
 {% extends "base/passenger_base.html" %}
-{% block title %}Find your bus | SmartTransit BD{% endblock %}
+{% load static %}
+{% block title %}SmartTransit BD — Commuter Home{% endblock %}
 {% block content %}
-<div class="passenger-home">
-  <header class="home-intro">
-    <p class="home-greeting">{{ greeting }}</p>
-    <h1>{{ user.name }}</h1>
+<div class="passenger-home" id="nearby-home">
+  <header class="home-header">
+    <div>
+      <p class="home-greeting">{{ greeting }}</p>
+      <h1>{{ passenger_name }}</h1>
+    </div>
+    <a href="{% url 'accounts:profile' %}" class="text-decoration-none" aria-label="View profile">
+      <span class="avatar-chip avatar-chip--lg">{{ passenger_initials }}</span>
+    </a>
   </header>
 
-  <form class="destination-search" role="search" method="get" action="{{ home_url }}"
-        hx-get="{{ home_url }}" hx-target="#nearby-bus-results" hx-swap="innerHTML"
-        hx-trigger="submit, input changed delay:350ms from:#destination-search, search from:#destination-search"
-        hx-push-url="true" hx-indicator="#nearby-bus-loading">
+  <form class="destination-search" id="nearby-search" role="search" method="get" action="{{ home_url }}">
     <label class="visually-hidden" for="destination-search">{{ search_form.q.label }}</label>
     {% include "partials/icon.html" with name="search" %}
     {{ search_form.q }}
-    <button class="destination-submit" type="submit" aria-label="Search destinations">{% include "partials/icon.html" with name="arrow-right" %}</button>
+    <button class="destination-submit" type="submit" aria-label="Search destinations">
+      {% include "partials/icon.html" with name="arrow-right" %}
+    </button>
   </form>
 
   <nav class="quick-actions" aria-label="Quick actions">
     {% for action in quick_actions %}
-    <button class="quick-action" type="button" data-feature-notice data-notice-title="{{ action.notice_title }}" data-notice-message="{{ action.notice_message }}">
+    <a class="quick-action" href="{{ action.url }}">
       <span class="quick-action-icon">{% include "partials/icon.html" with name=action.icon %}</span>
       <span>{{ action.label }}</span>
-    </button>
+    </a>
     {% endfor %}
   </nav>
 
-  <section class="nearby-section" aria-labelledby="nearby-title">
-    <div class="nearby-section-heading">
-      <div><p class="section-eyebrow">Your next ride</p><h2 id="nearby-title">Nearby Buses</h2></div>
-      <span class="nearby-section-icon">{% include "partials/icon.html" with name="pin" %}</span>
+  <section aria-labelledby="nearby-title">
+    <div class="section-bar">
+      <div class="d-flex align-items-center gap-2">
+        <h2 id="nearby-title">Nearby Buses</h2>
+        {% if is_demo_data %}<span class="demo-pill">Demo data</span>{% endif %}
+      </div>
+      <div class="section-meta">
+        {% if search_query %}
+        <a class="section-link" href="{{ home_url }}">Clear filter</a>
+        {% endif %}
+        <a class="section-link" href="{% url 'dashboard:passenger-live' %}">
+          Live map {% include "partials/icon.html" with name="chevron-right" %}
+        </a>
+      </div>
     </div>
-    <div id="nearby-bus-loading" class="nearby-loading htmx-indicator">
-      {% include "partials/loading_state.html" with label="Finding buses…" %}
+
+    {% if nearby_buses %}
+    <div class="bus-list">
+      {% for bus in nearby_buses %}
+        {% include "components/bus_card.html" with bus=bus %}
+      {% endfor %}
     </div>
-    <div id="nearby-bus-results" aria-live="polite" aria-atomic="false">
-      {% include "passenger/partials/nearby_buses.html" %}
-    </div>
+    {% else %}
+      {% include "components/empty_state.html" with title="No matching buses found" description="Try another stop or corridor name, or browse all active routes." icon="bus" action_url=home_url action_label="Show nearby buses" %}
+    {% endif %}
   </section>
+
+  <div class="home-utility-strip">
+    <div>
+      <strong class="d-block" style="color: var(--st-navy);">Corridor Updates &amp; Service Alerts</strong>
+      <p>Check live highway delays, crowding notices, or report a transit issue.</p>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:passenger-community' %}">
+      {% include "partials/icon.html" with name="report" %}
+      <span>Community Updates</span>
+    </a>
+  </div>
 </div>
 {% endblock %}

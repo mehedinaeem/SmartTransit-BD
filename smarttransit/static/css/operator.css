@@ -1,0 +1,893 @@
+/* ==========================================================================
+   SmartTransit BD — Operator Operations Console (Desktop-First)
+   Dense, high-signal fleet telemetry and dispatch interface.
+   ========================================================================== */
+
+.operator-shell {
+  background: var(--st-background);
+}
+
+/* Operator Frame */
+.operator-frame {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Fixed Navy Sidebar */
+.operator-sidebar {
+  --bs-offcanvas-width: 15.25rem;
+  width: 15.25rem;
+  flex-shrink: 0;
+  background-color: var(--st-navy) !important;
+  color: #E2E8F0;
+  border-right: 1px solid var(--st-navy-border);
+}
+
+.operator-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--st-navbar-height);
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--st-navy-border);
+  color: #FFFFFF;
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.operator-sidebar-brand:hover {
+  color: #FFFFFF;
+}
+
+.operator-sidebar-brand .brand-mark {
+  background: var(--st-blue);
+}
+
+.operator-sidebar .offcanvas-header {
+  min-height: var(--st-navbar-height);
+  border-bottom: 1px solid var(--st-navy-border);
+}
+
+.operator-sidebar .offcanvas-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0.85rem 0.65rem;
+  overflow-y: auto;
+}
+
+.sidebar-section-label {
+  padding: 0.4rem 0.65rem 0.35rem;
+  color: #7E96B0;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sidebar-nav {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.operator-sidebar .app-nav-link {
+  position: relative;
+  min-height: 2.25rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 5px;
+  color: #BAC8D8;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.operator-sidebar .app-nav-link:hover {
+  color: #FFFFFF;
+  background: #122940;
+}
+
+.operator-sidebar .app-nav-link.is-active {
+  color: #FFFFFF;
+  background: #153452;
+  font-weight: 600;
+}
+
+.operator-sidebar .app-nav-link.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: #3B8FF3;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 0.85rem 0.65rem 0.25rem;
+  border-top: 1px solid var(--st-navy-border);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.sidebar-switch-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #26415E;
+  border-radius: 5px;
+  color: #CBD5E1;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.sidebar-switch-link:hover {
+  background: #122940;
+  color: #FFFFFF;
+}
+
+.sidebar-switch-link .app-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+/* Operator Content Column */
+.operator-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Operator Topbar */
+.operator-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  min-height: var(--st-navbar-height);
+  padding: 0.45rem 1.25rem;
+  background: var(--st-surface);
+  border-bottom: 1px solid var(--st-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.operator-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.topbar-search {
+  position: relative;
+  width: 100%;
+  max-width: 22rem;
+}
+
+.topbar-search .app-icon {
+  position: absolute;
+  left: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--st-muted);
+  pointer-events: none;
+}
+
+.topbar-search input {
+  width: 100%;
+  min-height: 2.2rem;
+  padding: 0.3rem 0.75rem 0.3rem 2.1rem;
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius);
+  background: #F8FAFC;
+  color: var(--st-text);
+  font-size: 0.8125rem;
+}
+
+.topbar-search input:focus {
+  background: var(--st-surface);
+  border-color: var(--st-blue);
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(20 115 230 / 12%);
+}
+
+.operator-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.notif-button {
+  position: relative;
+}
+
+.notif-count {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--st-danger);
+  color: #FFFFFF;
+  font-size: 0.625rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Operator Main Area */
+.operator-main {
+  flex: 1;
+  min-width: 0;
+  padding: 1.25rem 1.5rem 2rem;
+  max-width: 1600px;
+  width: 100%;
+}
+
+.ops-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.15rem;
+}
+
+.ops-breadcrumb {
+  margin: 0 0 0.25rem;
+  color: var(--st-secondary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ops-page-head h1 {
+  margin: 0;
+  color: var(--st-navy);
+  font-size: 1.375rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.ops-page-subtitle {
+  margin: 0.2rem 0 0;
+  color: var(--st-secondary);
+  font-size: 0.8125rem;
+}
+
+.ops-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Compact 5-KPI Metric Strip */
+.ops-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 1.15rem;
+  background: var(--st-surface);
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius-md);
+  overflow: hidden;
+  box-shadow: var(--st-shadow-xs);
+}
+
+.ops-kpi-cell {
+  padding: 0.9rem 1rem;
+  border-right: 1px solid var(--st-border);
+}
+
+.ops-kpi-cell:last-child {
+  border-right: 0;
+}
+
+.ops-kpi-label {
+  margin: 0 0 0.35rem;
+  color: var(--st-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ops-kpi-value {
+  margin: 0 0 0.25rem;
+  color: var(--st-navy);
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-kpi-value.is-empty {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--st-muted);
+}
+
+.ops-kpi-detail {
+  margin: 0;
+  color: var(--st-secondary);
+  font-size: 0.72rem;
+}
+
+/* Panels & Workspace Grids */
+.ops-panel {
+  background: var(--st-surface);
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius-md);
+  box-shadow: var(--st-shadow-xs);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ops-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--st-border);
+}
+
+.ops-panel-head h2 {
+  margin: 0;
+  color: var(--st-navy);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.ops-panel-head p {
+  margin: 0.1rem 0 0;
+  color: var(--st-secondary);
+  font-size: 0.72rem;
+}
+
+.ops-panel-body {
+  padding: 1rem;
+}
+
+.ops-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(280px, 1fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.ops-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+/* Fleet Map in Overview */
+.ops-overview-map {
+  height: 360px;
+  width: 100%;
+  background: #E5EBF1;
+}
+
+/* Fleet Status Bars */
+.ops-status-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ops-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8125rem;
+  margin-bottom: 0.3rem;
+}
+
+.ops-status-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #344054;
+  font-weight: 500;
+}
+
+.ops-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #98A2B3;
+}
+
+.ops-status-dot[data-tone="service"] { background: var(--st-success); }
+.ops-status-dot[data-tone="available"] { background: var(--st-blue); }
+.ops-status-dot[data-tone="maintenance"] { background: var(--st-warning); }
+.ops-status-dot[data-tone="retired"] { background: var(--st-danger); }
+
+.ops-bar-track {
+  height: 6px;
+  border-radius: 3px;
+  background: #EDF1F6;
+  overflow: hidden;
+}
+
+.ops-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--st-blue);
+}
+
+.ops-bar-fill[data-tone="service"] { background: var(--st-success); }
+.ops-bar-fill[data-tone="available"] { background: var(--st-blue); }
+.ops-bar-fill[data-tone="maintenance"] { background: var(--st-warning); }
+.ops-bar-fill[data-tone="retired"] { background: var(--st-danger); }
+
+/* Activity Feed */
+.ops-activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ops-activity-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid #F2F4F7;
+  font-size: 0.8125rem;
+}
+
+.ops-activity-item:last-child {
+  border-bottom: 0;
+}
+
+.ops-activity-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  background: #F2F6FC;
+  color: var(--st-blue);
+  flex-shrink: 0;
+}
+
+.ops-activity-icon .app-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.ops-activity-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.ops-activity-copy strong {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--st-text);
+}
+
+.ops-activity-copy span {
+  display: block;
+  font-size: 0.73rem;
+  color: var(--st-secondary);
+}
+
+.ops-activity-time {
+  font-size: 0.72rem;
+  color: var(--st-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   OPERATOR LIVE FLEET (/operator/fleet/)
+   ========================================================================== */
+.fleet-filter-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.85rem;
+}
+
+.fleet-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.fleet-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.15rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius);
+  background: var(--st-surface);
+  color: #344054;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.fleet-filter-btn:hover {
+  background: #F8FAFC;
+  border-color: #98A2B3;
+}
+
+.fleet-filter-btn.is-active {
+  background: var(--st-navy);
+  border-color: var(--st-navy);
+  color: #FFFFFF;
+}
+
+.fleet-filter-count {
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: rgb(148 163 184 / 20%);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fleet-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21.5rem;
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.fleet-map-container {
+  position: relative;
+  min-height: calc(100dvh - 13rem);
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius-md);
+  overflow: hidden;
+  background: #E5EBF1;
+}
+
+#operator-fleet-map {
+  position: absolute;
+  inset: 0;
+}
+
+.vehicle-drawer {
+  display: flex;
+  flex-direction: column;
+  background: var(--st-surface);
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius-md);
+  overflow: hidden;
+}
+
+.drawer-vehicle-list {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--st-border);
+  overflow-x: auto;
+  background: #FAFBFD;
+}
+
+.drawer-chip {
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--st-border);
+  border-radius: 4px;
+  background: var(--st-surface);
+  color: #344054;
+  font-size: 0.72rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.drawer-chip.is-active {
+  background: var(--st-blue);
+  border-color: var(--st-blue);
+  color: #FFFFFF;
+}
+
+.drawer-body {
+  padding: 1rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem 0.75rem;
+  margin: 0.85rem 0;
+  padding: 0.85rem 0;
+  border-top: 1px solid #F2F4F7;
+  border-bottom: 1px solid #F2F4F7;
+}
+
+.telemetry-grid dt {
+  color: var(--st-secondary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.telemetry-grid dd {
+  margin: 0.15rem 0 0;
+  color: var(--st-text);
+  font-size: 0.84375rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   DENSE OPERATIONAL TABLES (Vehicles, Routes, Trips, Bookings, Alerts, Devices)
+   ========================================================================== */
+.ops-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--st-border);
+  background: #FAFBFD;
+}
+
+.ops-toolbar-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ops-table-wrap {
+  overflow-x: auto;
+}
+
+.ops-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.ops-table thead th {
+  padding: 0.65rem 0.85rem;
+  background: #F9FAFB;
+  border-bottom: 1px solid var(--st-border);
+  color: #475467;
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.ops-table tbody td,
+.ops-table tbody th {
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid #F2F4F7;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-table tbody tr:last-child td,
+.ops-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.ops-table tbody tr:hover {
+  background: #F9FBFF;
+}
+
+.ops-cell-primary {
+  font-weight: 650;
+  color: var(--st-navy);
+}
+
+.ops-cell-sub {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--st-secondary);
+}
+
+.occ-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.occ-mini-bar {
+  width: 52px;
+  height: 5px;
+  border-radius: 3px;
+  background: #EDF1F6;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.occ-mini-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--st-blue);
+}
+
+.ops-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--st-border);
+  font-size: 0.8rem;
+  color: var(--st-secondary);
+}
+
+/* ==========================================================================
+   SEAT MONITORING (/operator/occupancy/)
+   ========================================================================== */
+.occupancy-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.9fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.occ-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.occ-kpi-box {
+  padding: 0.85rem 0.95rem;
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius-md);
+  background: var(--st-surface);
+}
+
+.occ-kpi-box span {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--st-secondary);
+}
+
+.occ-kpi-box strong {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 1.4rem;
+  font-weight: 750;
+  color: var(--st-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.module-status-list {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.module-status-item {
+  padding: 0.8rem;
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius);
+  background: #FAFBFD;
+}
+
+.module-status-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+
+.module-status-top strong {
+  font-size: 0.84375rem;
+  color: var(--st-navy);
+}
+
+.module-status-item p {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--st-secondary);
+}
+
+/* ==========================================================================
+   ANALYTICS (/operator/analytics/)
+   ========================================================================== */
+.analytics-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.chart-canvas-wrap {
+  position: relative;
+  height: 250px;
+  padding: 0.85rem 1rem 1rem;
+}
+
+/* ==========================================================================
+   RESPONSIVE OPERATOR BREAKPOINTS (1024 / 1280 / 1440 / 1920)
+   ========================================================================== */
+@media (min-width: 992px) {
+  .operator-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 1279px) {
+  .ops-kpi-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ops-kpi-cell {
+    border-bottom: 1px solid var(--st-border);
+  }
+  .ops-overview-grid,
+  .ops-bottom-grid,
+  .occupancy-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fleet-workspace {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+}
+
+@media (max-width: 991px) {
+  .operator-sidebar {
+    width: auto;
+  }
+  .operator-main {
+    padding: 1rem;
+  }
+  .fleet-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fleet-map-container {
+    min-height: 420px;
+  }
+  .analytics-charts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .ops-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .occ-kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

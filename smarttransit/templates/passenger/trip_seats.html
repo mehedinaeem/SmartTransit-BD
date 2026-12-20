@@ -1,0 +1,77 @@
+{% extends "base/passenger_base.html" %}
+{% load static %}
+{% block title %}Select Seat · {{ trip.vehicle.vehicle_code }} | SmartTransit BD{% endblock %}
+{% block content %}
+<div class="seat-page-wrap"
+     data-seat-picker
+     data-booking-url="{% url 'dashboard:passenger-booking' %}"
+     data-trip-id="{{ trip.pk }}"
+     data-vehicle-code="{{ trip.vehicle.vehicle_code }}"
+     data-occupancy-url="/ws/occupancy/"
+     data-selection-enabled="{% if selection_enabled %}true{% else %}false{% endif %}"
+     data-preselected-seat="{{ preselected_seat }}"
+     data-demo-mode="{% if is_demo_data %}true{% else %}false{% endif %}">
+
+  <a class="page-back" href="{% url 'dashboard:passenger-bus' trip.vehicle_id %}">
+    {% include "partials/icon.html" with name="arrow-left" %}
+    <span>{{ trip.vehicle.vehicle_code }} details</span>
+  </a>
+
+  <header class="page-header">
+    <div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <h1>Select Seat</h1>
+        <span class="bus-code-pill">{{ trip.vehicle.vehicle_code }}</span>
+        {% if is_demo_data %}<span class="demo-pill">Demo data</span>{% endif %}
+      </div>
+      <p class="page-subtitle">{{ trip.route.origin }} → {{ trip.route.destination }} · Departure {{ trip.departure_time|date:"j M, g:i A" }}</p>
+    </div>
+    {% if default_fare %}
+    <div class="text-end">
+      <span class="d-block text-muted" style="font-size: 0.72rem;">Fare / seat</span>
+      <strong class="tabular-nums" style="font-size: 1.05rem; color: var(--st-navy);">৳{{ default_fare|floatformat:0 }}</strong>
+    </div>
+    {% endif %}
+  </header>
+
+  <section class="seat-card">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+      <p class="mb-0" style="font-size: 0.8125rem; color: var(--st-secondary);" data-selection-notice role="status">
+        Tap an available seat to select it.
+      </p>
+      <span style="font-size: 0.75rem; color: var(--st-secondary);" data-seat-stream-status role="status">
+        Checking seat status…
+      </span>
+    </div>
+
+    {% include "components/seat_map.html" with seat_rows=seat_rows selectable=selection_enabled only %}
+
+    <noscript>
+      <p class="alert alert-warning mt-3 mb-0">Enable JavaScript to interactively select a seat.</p>
+    </noscript>
+  </section>
+
+  <div class="seat-sticky-bar" role="region" aria-label="Selected seat summary">
+    <div class="seat-sticky-inner">
+      <div class="seat-sticky-summary" aria-live="polite">
+        <div>
+          <span>Selected Seat</span>
+          <strong data-selected-seat>{{ preselected_seat|default:"None" }}</strong>
+        </div>
+        <div>
+          <span>Fare</span>
+          <strong data-selected-fare>{% if default_fare %}৳{{ default_fare|floatformat:0 }}{% else %}—{% endif %}</strong>
+        </div>
+      </div>
+      <button type="button" class="btn btn-primary" data-continue-booking disabled>
+        <span>Continue Booking</span>
+        {% include "partials/icon.html" with name="arrow-right" %}
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/websocket.js' %}" defer></script>
+<script src="{% static 'js/seats.js' %}" defer></script>
+{% endblock %}

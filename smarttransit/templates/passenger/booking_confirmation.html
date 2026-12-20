@@ -1,0 +1,7 @@
+{% extends 'base/passenger_base.html' %}
+{% load static %}
+{% block title %}Booking received | SmartTransit BD{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/booking.css' %}">{% endblock %}
+{% block content %}
+<section class="booking-card"><p class="section-eyebrow">Confirmation</p><h1>Booking received</h1><p>Booking Reference: <strong>{{ booking.reference }}</strong></p><p>Booking Status: <strong>{{ booking.get_status_display }}</strong></p><p>{{ booking.trip.vehicle.vehicle_code }} · {{ booking.seat.seat_code }} · {{ booking.trip.route.origin }} → {{ booking.trip.route.destination }}</p><p class="prototype-banner">Prototype payment — no payment has been processed by SmartTransit BD.</p><a class="btn btn-primary" href="{% url 'dashboard:passenger-ticket' booking.reference %}">View Digital Ticket</a><a class="btn btn-outline-primary" href="{% url 'dashboard:passenger-tickets' %}">My Tickets</a></section>
+{% endblock %}

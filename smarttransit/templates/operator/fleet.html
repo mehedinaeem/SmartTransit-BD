@@ -1,0 +1,129 @@
+{% extends "base/operator_base.html" %}
+{% load static %}
+{% block title %}Live Fleet | SmartTransit BD Operations{% endblock %}
+{% block operator_css %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+{% endblock %}
+{% block content %}
+<header class="ops-page-head">
+  <div>
+    <p class="ops-breadcrumb">Operations / Live Fleet</p>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h1>Live Fleet Monitor</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo telemetry</span>{% endif %}
+    </div>
+  </div>
+  <div class="ops-head-actions">
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:operator-vehicles' %}">Vehicle Directory</a>
+    <a class="btn btn-primary btn-sm" href="{% url 'dashboard:operator-occupancy' %}">Seat Monitoring</a>
+  </div>
+</header>
+
+<div class="fleet-filter-strip">
+  <div class="fleet-filter-pills" role="group" aria-label="Filter fleet by status">
+    <button type="button" class="fleet-filter-btn is-active" data-fleet-filter="ALL">
+      All <span class="fleet-filter-count">{{ status_counts.ALL }}</span>
+    </button>
+    <button type="button" class="fleet-filter-btn" data-fleet-filter="ON_ROUTE">
+      On Route <span class="fleet-filter-count">{{ status_counts.ON_ROUTE }}</span>
+    </button>
+    <button type="button" class="fleet-filter-btn" data-fleet-filter="STOPPED">
+      Stopped <span class="fleet-filter-count">{{ status_counts.STOPPED }}</span>
+    </button>
+    <button type="button" class="fleet-filter-btn" data-fleet-filter="DELAYED">
+      Delayed <span class="fleet-filter-count">{{ status_counts.DELAYED }}</span>
+    </button>
+    <button type="button" class="fleet-filter-btn" data-fleet-filter="OFFLINE">
+      Offline <span class="fleet-filter-count">{{ status_counts.OFFLINE }}</span>
+    </button>
+  </div>
+</div>
+
+<div class="fleet-workspace">
+  <div class="fleet-map-container">
+    <div id="operator-fleet-map" data-default-bus="{{ selected_bus_code }}" role="region" aria-label="Live fleet tracking map"></div>
+  </div>
+
+  <aside class="vehicle-drawer" aria-label="Selected vehicle telemetry">
+    <div class="drawer-vehicle-list" role="tablist" aria-label="Select vehicle">
+      {% for bus in fleet %}
+      <button type="button" class="drawer-chip {% if bus.vehicle_code == selected_bus_code %}is-active{% endif %}" data-drawer-bus="{{ bus.vehicle_code }}">
+        {{ bus.vehicle_code }}
+      </button>
+      {% endfor %}
+    </div>
+
+    <div class="drawer-body">
+      <div class="d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <h2 id="drawer-vehicle-code" class="h5 fw-bold mb-0" style="color: var(--st-navy);">BUS-06</h2>
+          <span id="drawer-registration" class="text-muted" style="font-size: 0.75rem;">MYM-BA-11-4026</span>
+        </div>
+        <span id="drawer-status-badge" class="st-badge st-badge--success">
+          <span class="st-badge-dot"></span>On Route
+        </span>
+      </div>
+
+      <dl class="telemetry-grid">
+        <div style="grid-column: 1 / -1;">
+          <dt>Route</dt>
+          <dd id="drawer-route">Uttara → Mirpur 10</dd>
+        </div>
+        <div>
+          <dt>Speed</dt>
+          <dd id="drawer-speed">32 km/h</dd>
+        </div>
+        <div>
+          <dt>Heading</dt>
+          <dd id="drawer-heading">14°</dd>
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <dt>Location</dt>
+          <dd id="drawer-location">24.6185, 90.3988</dd>
+        </div>
+        <div>
+          <dt>Last GPS</dt>
+          <dd id="drawer-last-gps">3 sec ago</dd>
+        </div>
+        <div>
+          <dt>GNSS</dt>
+          <dd id="drawer-gnss">3D Fix (GPS+BDS)</dd>
+        </div>
+        <div>
+          <dt>Satellites</dt>
+          <dd id="drawer-satellites">11</dd>
+        </div>
+        <div>
+          <dt>HDOP</dt>
+          <dd id="drawer-hdop">0.92</dd>
+        </div>
+        <div>
+          <dt>Occupancy</dt>
+          <dd id="drawer-occupancy">32 / 40</dd>
+        </div>
+        <div>
+          <dt>Available Seats</dt>
+          <dd id="drawer-available">8 seats</dd>
+        </div>
+      </dl>
+
+      <div class="d-grid gap-2">
+        <a id="drawer-occupancy-link" class="btn btn-primary btn-sm" href="{% url 'dashboard:operator-occupancy' %}?vehicle=BUS-06">
+          {% include "partials/icon.html" with name="seat" %}
+          <span>Inspect Seat Cabin</span>
+        </a>
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:operator-alerts' %}">
+          {% include "partials/icon.html" with name="warning" %}
+          <span>Vehicle Alerts</span>
+        </a>
+      </div>
+    </div>
+  </aside>
+</div>
+
+{{ tracking_data|json_script:"operator-tracking-data" }}
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
+<script src="{% static 'js/operator-map.js' %}" defer></script>
+{% endblock %}

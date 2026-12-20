@@ -1,0 +1,135 @@
+{% extends "base/passenger_base.html" %}
+{% block title %}Book Ticket | SmartTransit BD{% endblock %}
+{% block content %}
+<a class="page-back" href="{% url 'dashboard:passenger-trip-seats' trip.pk %}">
+  {% include "partials/icon.html" with name="arrow-left" %}
+  <span>Change seat</span>
+</a>
+
+<header class="page-header">
+  <div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h1>Book Ticket</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo checkout</span>{% endif %}
+    </div>
+    <p class="page-subtitle">Review your journey, enter passenger details, and select a payment method.</p>
+  </div>
+</header>
+
+<dl class="trip-summary-strip" aria-label="Trip summary">
+  <div>
+    <dt>Bus</dt>
+    <dd>{{ trip.vehicle.vehicle_code }}</dd>
+  </div>
+  <div>
+    <dt>Route</dt>
+    <dd>{{ trip.route.origin }} → {{ trip.route.destination }}</dd>
+  </div>
+  <div>
+    <dt>Seat</dt>
+    <dd>Seat {{ seat.seat_code }}</dd>
+  </div>
+  <div>
+    <dt>Fare</dt>
+    <dd class="tabular-nums">৳{{ fare }}</dd>
+  </div>
+</dl>
+
+{% if error %}
+<div class="alert alert-danger app-alert mb-3" role="alert">
+  <div class="alert-copy">{{ error }}</div>
+</div>
+{% endif %}
+
+{% if single_step_mode %}
+<form method="post" action="{% url 'dashboard:passenger-booking' %}" class="booking-layout">
+  {% csrf_token %}
+  <input type="hidden" name="demo_booking" value="1">
+  <input type="hidden" name="trip_id" value="{{ trip.pk }}">
+  <input type="hidden" name="seat_code" value="{{ seat.seat_code }}">
+
+  <section class="booking-section" aria-labelledby="passenger-info-heading">
+    <h2 id="passenger-info-heading">Passenger Details</h2>
+    <div class="row g-3">
+      <div class="col-12">
+        <label class="form-label" for="id_passenger_name">Name</label>
+        <input id="id_passenger_name" name="passenger_name" type="text" class="form-control" value="{{ form_values.passenger_name }}" required autocomplete="name" placeholder="Full passenger name">
+      </div>
+      <div class="col-12 col-sm-6">
+        <label class="form-label" for="id_phone">Phone</label>
+        <input id="id_phone" name="phone" type="tel" class="form-control" value="{{ form_values.phone }}" required autocomplete="tel" placeholder="+880 1XXX-XXXXXX">
+      </div>
+      <div class="col-12 col-sm-6">
+        <label class="form-label" for="id_email">Email</label>
+        <input id="id_email" name="email" type="email" class="form-control" value="{{ form_values.email }}" autocomplete="email" placeholder="name@example.com">
+      </div>
+    </div>
+  </section>
+
+  <section class="booking-section" aria-labelledby="payment-method-heading">
+    <div class="d-flex align-items-center justify-content-between mb-2">
+      <h2 id="payment-method-heading" class="mb-0">Payment Method</h2>
+      <span class="text-muted" style="font-size: 0.72rem;">Prototype gateway · No real charge</span>
+    </div>
+    <div class="payment-options" role="radiogroup" aria-label="Payment method">
+      {% for option in payment_options %}
+      <label class="payment-option">
+        <input type="radio" name="payment_method" value="{{ option.value }}" {% if form_values.payment_method == option.value %}checked{% endif %}>
+        <span>
+          <span class="payment-option-title">
+            {{ option.label }}
+            {% if option.badge %}<span class="st-badge st-badge--info" style="font-size: 0.65rem; padding: 0.1rem 0.4rem;">{{ option.badge }}</span>{% endif %}
+          </span>
+          <span class="payment-option-sub">{{ option.subtitle }}</span>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 st-card p-3">
+    <div>
+      <span class="d-block text-muted" style="font-size: 0.75rem;">Total payable fare</span>
+      <strong class="tabular-nums" style="font-size: 1.25rem; color: var(--st-navy);">৳{{ fare }}</strong>
+    </div>
+    <button type="submit" class="btn btn-primary px-4">
+      {% include "partials/icon.html" with name="check-circle" %}
+      <span>Confirm Booking</span>
+    </button>
+  </div>
+</form>
+
+{% else %}
+<section class="booking-section">
+  <form method="post" action="{% url 'dashboard:passenger-booking' %}">
+    {% csrf_token %}
+    <input type="hidden" name="flow" value="{{ flow_id }}">
+    <input type="hidden" name="stage" value="{{ stage }}">
+    {% if form %}
+      {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+      </div>
+      {% endfor %}
+    {% else %}
+      <dl class="ticket-meta-grid px-0">
+        <div><dt>Passenger</dt><dd>{{ draft.data.passenger_name }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ draft.data.phone }}</dd></div>
+        {% if draft.data.email %}<div><dt>Email</dt><dd>{{ draft.data.email }}</dd></div>{% endif %}
+        <div><dt>Payment</dt><dd>{{ draft.data.payment_method }}</dd></div>
+      </dl>
+    {% endif %}
+    <div class="d-flex gap-2 mt-3">
+      {% if stage != 'passenger' %}
+      <button class="btn btn-outline-secondary" name="action" value="back" formnovalidate>Back</button>
+      {% endif %}
+      <button class="btn btn-primary" type="submit">
+        {% if stage == 'passenger' %}Continue to Payment{% elif stage == 'payment' %}Review Booking{% else %}Confirm Booking{% endif %}
+      </button>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

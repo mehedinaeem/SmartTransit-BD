@@ -51,7 +51,7 @@ GPS ingestion and vehicle broadcasting are implemented. The transaction service 
 | `vision/` | New Raspberry Pi inference and calibration code |
 | `tests/` | Cross-cutting foundation and later integration tests |
 
-The accounts URL module is mounted for session login/logout and `/app/profile/`; the dashboard URL module provides the passenger home at `/app/` using an explicitly labeled demo data service. Other app URL modules remain placeholders. Infrastructure routes are Django Admin, `/api/health/`, `/api/schema/`, and `/api/docs/`. An empty root response is intentional; passenger/operator screens will be introduced in their own stages.
+The accounts URL module is mounted for session login/logout and `/app/profile/`; the dashboard URL module provides the passenger home at `/app/` using consent-based browser geolocation and the [PostGIS nearby endpoint](NEARBY_VEHICLES.md). It also provides `/app/live/` and authenticated map snapshots. Other app URL modules remain placeholders. Infrastructure routes are Django Admin, `/api/health/`, `/api/schema/`, and `/api/docs/`. An empty root response is intentional; passenger/operator screens will be introduced in their own stages.
 
 ## Settings and infrastructure
 
@@ -67,7 +67,7 @@ The accounts URL module is mounted for session login/logout and `/app/profile/`;
 
 ## Web presentation plan
 
-The [template UI foundation](UI.md) supplies mobile-first passenger and responsive desktop-oriented operator shells, shared feedback/navigation partials, Bootstrap 5, and restrained custom CSS. HTMX is wired for future partial updates, Alpine.js handles local state, and vanilla JavaScript handles feedback/CSRF/request lifecycles. Normal forms and links retain Django behavior. The [passenger home](PASSENGER_HOME.md) implements journey search over the requested demo bus data and shared UI states. Live-event/map logic, ticketing, and other full transport pages are not implemented yet.
+The [template UI foundation](UI.md) supplies mobile-first passenger and responsive desktop-oriented operator shells, shared feedback/navigation partials, Bootstrap 5, and restrained custom CSS. HTMX is wired for future partial updates, Alpine.js handles local state, and vanilla JavaScript handles feedback/CSRF/request lifecycles. Normal forms and links retain Django behavior. The [passenger home](PASSENGER_HOME.md) implements real PostGIS nearby search after location permission. The live map consumes Channels events and snapshots. Ticketing and booking remain future work.
 
 Leaflet will render OpenStreetMap-based maps; Chart.js will render actual operational aggregates. When adding map/chart libraries, pin versions, vendor browser distributions locally, preserve license notices, and document updates. Select a tile provider and comply with its attribution and usage terms. Bootstrap, HTMX, and Alpine browser assets are vendored locally with licenses and a version/checksum manifest. No maps or production charts are introduced yet. Swagger UI assets are installed locally using drf-spectacular-sidecar.
 

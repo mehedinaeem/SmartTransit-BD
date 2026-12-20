@@ -1,0 +1,48 @@
+{% url 'accounts:login' as login_url %}
+<header class="passenger-navbar">
+  <div class="passenger-navbar-inner">
+    <a class="app-brand" href="{% url 'dashboard:passenger-home' %}" aria-label="SmartTransit BD">
+      <span class="brand-mark">{% include "partials/icon.html" with name="bus" %}</span>
+      <span>SmartTransit <span class="brand-country">BD</span></span>
+    </a>
+
+    {% if passenger_navigation %}
+    <nav class="desktop-passenger-nav d-none d-md-flex" aria-label="Passenger navigation">
+      {% include "partials/navigation_links.html" with nav_items=passenger_navigation %}
+    </nav>
+    {% endif %}
+
+    <div class="navbar-actions">
+      <a class="mode-switch-link d-none d-sm-inline-flex" href="{% url 'dashboard:passenger-community' %}" title="Transit community updates">
+        {% include "partials/icon.html" with name="report" %}
+        <span>Updates</span>
+      </a>
+      {% if can_access_operator %}
+      <a class="mode-switch-link" href="{% url 'dashboard:operator-overview' %}" title="Open Operator Console">
+        {% include "partials/icon.html" with name="grid" %}
+        <span class="d-none d-sm-inline">Operator</span>
+      </a>
+      {% endif %}
+
+      {% if request.user.is_authenticated %}
+      <div class="dropdown">
+        <button class="account-menu-button" id="passenger-account-menu" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+          <span class="avatar-chip">{{ display_user.initials }}</span>
+          <span class="account-name d-none d-lg-inline">{{ display_user.short_name }}</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="passenger-account-menu">
+          <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">Profile</a></li>
+          <li><a class="dropdown-item" href="{% url 'dashboard:passenger-tickets' %}">My Tickets</a></li>
+          <li><a class="dropdown-item" href="{% url 'dashboard:passenger-community' %}">Community Updates</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="dropdown-item" type="submit">Sign out</button></form></li>
+        </ul>
+      </div>
+      {% else %}
+      <a class="account-menu-button" href="{% url 'accounts:profile' %}" aria-label="Passenger profile">
+        <span class="avatar-chip">{{ display_user.initials }}</span>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+</header>

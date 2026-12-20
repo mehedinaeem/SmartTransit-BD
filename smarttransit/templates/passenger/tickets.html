@@ -1,0 +1,75 @@
+{% extends "base/passenger_base.html" %}
+{% block title %}My Tickets | SmartTransit BD{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <div class="d-flex align-items-center gap-2">
+      <h1>My Tickets</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo data</span>{% endif %}
+    </div>
+    <p class="page-subtitle">Active boarding passes and recent completed trips.</p>
+  </div>
+  <a class="btn btn-primary btn-sm" href="{% url 'dashboard:passenger-booking' %}">Book Ticket</a>
+</header>
+
+{% if page_obj %}
+<div class="bus-list">
+  {% for booking in page_obj %}
+  <article class="bus-row">
+    <div class="bus-row-top">
+      <div class="bus-row-id">
+        <span class="bus-code-pill">{{ booking.trip.vehicle.vehicle_code }}</span>
+        <span style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; color: var(--st-secondary); font-weight: 600;">{{ booking.reference }}</span>
+      </div>
+      {% if booking.status == 'CONFIRMED' %}
+        {% include "components/status_badge.html" with label="Confirmed" tone="success" %}
+      {% elif booking.status == 'PENDING' %}
+        {% include "components/status_badge.html" with label="Pending" tone="warning" %}
+      {% elif booking.status == 'CANCELLED' %}
+        {% include "components/status_badge.html" with label="Cancelled" tone="danger" %}
+      {% else %}
+        {% include "components/status_badge.html" with label=booking.get_status_display tone="neutral" %}
+      {% endif %}
+    </div>
+
+    <p class="bus-row-route">
+      {{ booking.trip.route.origin }} <span class="route-arrow" aria-hidden="true">→</span> {{ booking.trip.route.destination }}
+    </p>
+
+    <div class="bus-row-metrics">
+      <span class="bus-metric-item">
+        {% include "partials/icon.html" with name="seat" %}
+        <strong>Seat {{ booking.seat.seat_code }}</strong>
+      </span>
+      <span class="bus-metric-item">
+        {% include "partials/icon.html" with name="clock" %}
+        <span>{{ booking.trip.departure_time|date:"j M Y, g:i A" }}</span>
+      </span>
+      <span class="bus-metric-item">
+        <strong>{% if booking.fare != None %}৳{{ booking.fare|floatformat:0 }}{% else %}—{% endif %}</strong>
+      </span>
+      <div class="bus-row-actions">
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:passenger-live' %}?bus={{ booking.trip.vehicle.vehicle_code|urlencode }}">Track</a>
+        <a class="btn btn-primary btn-sm" href="{% url 'dashboard:passenger-ticket' booking.reference %}">View Ticket</a>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav class="d-flex align-items-center justify-content-between mt-3" aria-label="Tickets pagination">
+  {% if page_obj.has_previous %}
+  <a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+  {% else %}<span></span>{% endif %}
+  <span class="text-muted" style="font-size: 0.8125rem;">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}
+  <a class="btn btn-outline-secondary btn-sm" href="?page={{ page_obj.next_page_number }}">Next</a>
+  {% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+  {% url 'dashboard:passenger-routes' as routes_url %}
+  {% include "components/empty_state.html" with title="No tickets yet" description="Booked journeys and QR boarding passes will appear here." icon="ticket" action_url=routes_url action_label="Browse routes" %}
+{% endif %}
+{% endblock %}

@@ -1,3 +1,6 @@
-"""Reserved for future app URLs; not mounted yet."""
+from django.urls import path
 
-urlpatterns = []
+from .views import BookingCreateView
+
+app_name = 'bookings'
+urlpatterns = [path('', BookingCreateView.as_view(), name='create')]

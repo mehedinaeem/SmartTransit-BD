@@ -20,6 +20,7 @@ class FoundationTests(SimpleTestCase):
                 expected = {
                     "accounts": ["User"], "vehicles": ["Vehicle", "Seat", "VehicleLocation"],
                     "devices": ["Device"], "routes": ["Route", "Stop"], "trips": ["Trip"],
+                    "bookings": ["Booking"], "occupancy": ["OccupancyEvent", "TripSeatState"],
                 }.get(name, [])
                 self.assertEqual([model.__name__ for model in config.get_models()], expected)
 
@@ -38,13 +39,14 @@ class FoundationTests(SimpleTestCase):
         for asset in ("css/app.css", "js/app.js"):
             self.assertIsNotNone(finders.find(asset))
 
-    def test_admin_is_mounted_and_business_routes_are_absent(self):
+    def test_implemented_entry_points_are_mounted(self):
         self.assertEqual(reverse("admin:index"), "/admin/")
         self.assertEqual(reverse("dashboard:passenger-home"), "/app/")
         self.assertEqual(reverse("vehicles:location-ingest"), "/api/v1/vehicles/location/")
-        for url in ("/", "/operator/"):
-            with self.subTest(url=url), self.assertRaises(Resolver404):
-                resolve(url)
+        self.assertEqual(reverse('dashboard:operator-overview'), '/operator/')
+        self.assertEqual(resolve('/operator/').url_name, 'operator-overview')
+        self.assertEqual(resolve('/').url_name, 'root-redirect')
+        self.assertEqual(self.client.get('/').url, reverse('dashboard:passenger-home'))
 
     def test_asgi_and_celery_entry_points_import(self):
         from config.asgi import application

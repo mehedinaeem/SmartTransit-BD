@@ -1,0 +1,85 @@
+{% extends "base/operator_base.html" %}
+{% block title %}Seat Monitoring | SmartTransit BD Operations{% endblock %}
+{% block content %}
+<header class="ops-page-head">
+  <div>
+    <p class="ops-breadcrumb">Operations / Seat Monitoring</p>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h1>Cabin Occupancy Monitor</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo telemetry</span>{% endif %}
+    </div>
+    <p class="ops-page-subtitle">Per-seat reservation and edge inference reconciliation for {{ selected_bus.vehicle_code }}.</p>
+  </div>
+  <form method="get" action="{% url 'dashboard:operator-occupancy' %}" class="d-flex align-items-center gap-2">
+    <label class="form-label mb-0 text-nowrap" for="vehicle-selector">Vehicle</label>
+    <select id="vehicle-selector" name="vehicle" class="form-select form-select-sm" style="width: 14rem;" onchange="this.form.submit()">
+      {% for bus in fleet %}
+      <option value="{{ bus.vehicle_code }}" {% if bus.vehicle_code == selected_bus.vehicle_code %}selected{% endif %}>
+        {{ bus.vehicle_code }} · {{ bus.origin }} → {{ bus.destination }}
+      </option>
+      {% endfor %}
+    </select>
+  </form>
+</header>
+
+<section class="occ-kpi-row" aria-label="Seat occupancy summary">
+  <div class="occ-kpi-box">
+    <span>Total Seats</span>
+    <strong>{{ summary.total }} Total</strong>
+  </div>
+  <div class="occ-kpi-box">
+    <span>Occupied</span>
+    <strong style="color: var(--st-danger-ink);">{{ summary.occupied }} Occupied</strong>
+  </div>
+  <div class="occ-kpi-box">
+    <span>Reserved</span>
+    <strong style="color: var(--st-warning-ink);">{{ summary.reserved }} Reserved</strong>
+  </div>
+  <div class="occ-kpi-box">
+    <span>Available</span>
+    <strong style="color: var(--st-success-ink);">{{ summary.available }} Available</strong>
+  </div>
+</section>
+
+<div class="occupancy-grid">
+  <section class="ops-panel">
+    <header class="ops-panel-head">
+      <div>
+        <h2>{{ selected_bus.vehicle_code }} Cabin Layout</h2>
+        <p>{{ selected_bus.origin }} → {{ selected_bus.destination }} · {{ selected_bus.registration_number }}</p>
+      </div>
+      {% include "components/status_badge.html" with label=selected_bus.status_label tone=selected_bus.badge_tone %}
+    </header>
+    <div class="ops-panel-body">
+      {% include "components/seat_map.html" with seat_rows=seat_rows selectable=False only %}
+    </div>
+  </section>
+
+  <aside class="ops-panel" aria-labelledby="pipeline-status-title">
+    <header class="ops-panel-head">
+      <div>
+        <h2 id="pipeline-status-title">Integration Status</h2>
+        <p>Honest subsystem readiness for occupancy detection</p>
+      </div>
+    </header>
+    <div class="ops-panel-body">
+      <div class="module-status-list">
+        {% for mod in system_modules %}
+        <div class="module-status-item">
+          <div class="module-status-top">
+            <strong>{{ mod.name }}</strong>
+            {% include "components/status_badge.html" with label=mod.status tone=mod.tone %}
+          </div>
+          <p>{{ mod.detail }}</p>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="mt-3 pt-3 border-top" style="font-size: 0.78rem; color: var(--st-secondary);">
+        <strong class="d-block mb-1" style="color: var(--st-navy);">Reconciliation Policy</strong>
+        Seat states combine confirmed bookings with fresh computer vision observations above 70% confidence. Unverified physical frames default safely to booking status.
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

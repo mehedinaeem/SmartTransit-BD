@@ -1,0 +1,18 @@
+{% with dialog_id=modal_id|default:"app-modal" %}
+<div class="modal fade" id="{{ dialog_id }}" tabindex="-1" aria-labelledby="{{ dialog_id }}-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="{{ dialog_id }}-title" data-modal-title>{{ modal_title|default:"Details" }}</h2>
+        <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Close dialog"></button>
+      </div>
+      <div class="modal-body" id="{{ dialog_id }}-body" data-modal-body>
+        {% if modal_body_template %}{% include modal_body_template %}{% elif modal_description %}<p class="mb-0">{{ modal_description }}</p>{% endif %}
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endwith %}

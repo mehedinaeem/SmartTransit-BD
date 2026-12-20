@@ -1,11 +1,13 @@
 {% extends "base/base.html" %}
+{% load static %}
 {% block body_class %}passenger-shell{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/passenger.css' %}">{% block passenger_css %}{% endblock %}{% endblock %}
 {% block layout %}
-  {% include "partials/navbar.html" with shell="passenger" %}
-  <main id="main-content" class="passenger-main app-content" tabindex="-1">
+  {% include "components/passenger_navbar.html" %}
+  <main id="main-content" class="passenger-main {% block main_class %}{% endblock %} app-content" tabindex="-1">
     {% include "partials/alerts.html" %}
     {% block page_header %}{% endblock %}
     {% block content %}{% endblock %}
   </main>
-  {% include "partials/mobile_navigation.html" %}
+  {% include "components/passenger_bottom_nav.html" %}
 {% endblock %}

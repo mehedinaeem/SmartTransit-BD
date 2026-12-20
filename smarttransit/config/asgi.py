@@ -11,8 +11,9 @@ django_asgi_application = get_asgi_application()
 
 # Import model-dependent consumers only after Django's app registry is ready.
 from apps.vehicles.routing import websocket_urlpatterns  # noqa: E402
+from apps.occupancy.routing import websocket_urlpatterns as occupancy_patterns  # noqa: E402
 
 application = ProtocolTypeRouter({
     "http": django_asgi_application,
-    "websocket": AllowedHostsOriginValidator(AuthMiddlewareStack(URLRouter(websocket_urlpatterns))),
+    "websocket": AllowedHostsOriginValidator(AuthMiddlewareStack(URLRouter(websocket_urlpatterns + occupancy_patterns))),
 })

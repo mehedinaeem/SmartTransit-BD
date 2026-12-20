@@ -1,0 +1,137 @@
+{% extends "base/operator_base.html" %}
+{% block title %}Alerts | SmartTransit BD Operations{% endblock %}
+{% block content %}
+<header class="ops-page-head">
+  <div>
+    <p class="ops-breadcrumb">Operations / Alerts</p>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h1>Operational Alerts</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo telemetry</span>{% endif %}
+    </div>
+    <p class="ops-page-subtitle">GPS signal drops, edge hardware disconnects, and high cabin occupancy notifications.</p>
+  </div>
+</header>
+
+<section class="occ-kpi-row" aria-label="Alert counts">
+  <div class="occ-kpi-box">
+    <span>Critical Active</span>
+    <strong style="color: var(--st-danger-ink);">{{ counts.critical }}</strong>
+  </div>
+  <div class="occ-kpi-box">
+    <span>Open</span>
+    <strong>{{ counts.open }}</strong>
+  </div>
+  <div class="occ-kpi-box">
+    <span>Acknowledged</span>
+    <strong style="color: var(--st-warning-ink);">{{ counts.acknowledged }}</strong>
+  </div>
+  <div class="occ-kpi-box">
+    <span>Resolved</span>
+    <strong style="color: var(--st-success-ink);">{{ counts.resolved }}</strong>
+  </div>
+</section>
+
+<section class="ops-panel">
+  <form class="ops-toolbar" method="get" action="{% url 'dashboard:operator-alerts' %}">
+    <div class="ops-toolbar-filters">
+      <select name="type" class="form-select form-select-sm" style="width: auto;" aria-label="Filter by alert type">
+        <option value="all" {% if type_filter == "all" %}selected{% endif %}>All alert types</option>
+        <option value="gps lost" {% if type_filter == "gps lost" %}selected{% endif %}>GPS Lost</option>
+        <option value="device offline" {% if type_filter == "device offline" %}selected{% endif %}>Device Offline</option>
+        <option value="high occupancy" {% if type_filter == "high occupancy" %}selected{% endif %}>High Occupancy</option>
+      </select>
+      <select name="severity" class="form-select form-select-sm" style="width: auto;" aria-label="Filter by severity">
+        <option value="all" {% if severity_filter == "all" %}selected{% endif %}>All severities</option>
+        <option value="critical" {% if severity_filter == "critical" %}selected{% endif %}>Critical</option>
+        <option value="warning" {% if severity_filter == "warning" %}selected{% endif %}>Warning</option>
+        <option value="info" {% if severity_filter == "info" %}selected{% endif %}>Info</option>
+      </select>
+      <select name="status" class="form-select form-select-sm" style="width: auto;" aria-label="Filter by status">
+        <option value="all" {% if status_filter == "all" %}selected{% endif %}>All statuses</option>
+        <option value="open" {% if status_filter == "open" %}selected{% endif %}>Open</option>
+        <option value="acknowledged" {% if status_filter == "acknowledged" %}selected{% endif %}>Acknowledged</option>
+        <option value="resolved" {% if status_filter == "resolved" %}selected{% endif %}>Resolved</option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+      {% if severity_filter != "all" or status_filter != "all" or type_filter != "all" %}
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:operator-alerts' %}">Reset</a>
+      {% endif %}
+    </div>
+    <span class="text-muted tabular-nums" style="font-size: 0.78rem;">{{ alerts|length }} alert{{ alerts|length|pluralize }}</span>
+  </form>
+
+  {% if alerts %}
+  <div class="ops-table-wrap">
+    <table class="ops-table">
+      <thead>
+        <tr>
+          <th scope="col">Alert</th>
+          <th scope="col">Vehicle / Device</th>
+          <th scope="col">Severity</th>
+          <th scope="col">Status</th>
+          <th scope="col">Details</th>
+          <th scope="col">Triggered</th>
+          <th scope="col" class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for alert in alerts %}
+        <tr>
+          <th scope="row">
+            <span class="ops-cell-primary">{{ alert.type }}</span>
+            <span class="ops-cell-sub">{{ alert.id }}</span>
+          </th>
+          <td>
+            <span class="ops-cell-primary">{{ alert.vehicle_code }}</span>
+            <span class="ops-cell-sub">{{ alert.device }}</span>
+          </td>
+          <td>
+            {% if alert.severity_key == "critical" %}
+              {% include "components/status_badge.html" with label="Critical" tone="danger" %}
+            {% elif alert.severity_key == "warning" %}
+              {% include "components/status_badge.html" with label="Warning" tone="warning" %}
+            {% else %}
+              {% include "components/status_badge.html" with label="Info" tone="info" %}
+            {% endif %}
+          </td>
+          <td>
+            {% if alert.status_key == "open" %}
+              {% include "components/status_badge.html" with label="Open" tone="danger" %}
+            {% elif alert.status_key == "acknowledged" %}
+              {% include "components/status_badge.html" with label="Acknowledged" tone="warning" %}
+            {% else %}
+              {% include "components/status_badge.html" with label="Resolved" tone="success" %}
+            {% endif %}
+          </td>
+          <td style="max-width: 24rem;">
+            <div>{{ alert.message }}</div>
+            <span class="ops-cell-sub">{{ alert.route }}</span>
+          </td>
+          <td class="text-nowrap">{{ alert.created_at|timesince }} ago</td>
+          <td class="text-end text-nowrap">
+            <form method="post" action="{{ request.get_full_path }}" class="d-inline-flex gap-1">
+              {% csrf_token %}
+              <input type="hidden" name="alert_id" value="{{ alert.id }}">
+              {% if alert.status_key == "open" %}
+              <button type="submit" name="action" value="acknowledged" class="btn btn-outline-secondary btn-sm">Acknowledge</button>
+              <button type="submit" name="action" value="resolved" class="btn btn-primary btn-sm">Resolve</button>
+              {% elif alert.status_key == "acknowledged" %}
+              <button type="submit" name="action" value="resolved" class="btn btn-primary btn-sm">Resolve</button>
+              {% else %}
+              <button type="submit" name="action" value="open" class="btn btn-outline-secondary btn-sm">Reopen</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="p-4">
+    {% url 'dashboard:operator-alerts' as alerts_url %}
+    {% include "components/empty_state.html" with title="No alerts match your filters" description="All vehicles and devices are clear under the selected filter criteria." icon="check-circle" action_url=alerts_url action_label="Show all alerts" %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

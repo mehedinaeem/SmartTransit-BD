@@ -1,0 +1,48 @@
+{% extends "base/operator_base.html" %}
+{% block title %}Routes | SmartTransit BD Operations{% endblock %}
+{% block content %}
+<header class="ops-page-head">
+  <div>
+    <p class="ops-breadcrumb">Operations / Routes</p>
+    <div class="d-flex align-items-center gap-2">
+      <h1>Corridor Routes</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo data</span>{% endif %}
+    </div>
+    <p class="ops-page-subtitle">Configured corridors, ordered stop sequences, and service frequencies.</p>
+  </div>
+</header>
+
+<section class="ops-panel">
+  <div class="ops-table-wrap">
+    <table class="ops-table">
+      <thead>
+        <tr>
+          <th scope="col">Code</th>
+          <th scope="col">Corridor</th>
+          <th scope="col">Stops</th>
+          <th scope="col">Distance / Duration</th>
+          <th scope="col">Fare</th>
+          <th scope="col">Frequency</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for route in routes %}
+        <tr>
+          <th scope="row" class="ops-cell-primary">{{ route.code }}</th>
+          <td>
+            <span class="ops-cell-primary">{{ route.origin }} → {{ route.destination }}</span>
+            <span class="ops-cell-sub">{{ route.name }}</span>
+          </td>
+          <td>{{ route.stops|join:" › " }}</td>
+          <td>{{ route.distance_km }} · {{ route.duration }}</td>
+          <td>{% if route.fare %}৳{{ route.fare|floatformat:0 }}{% else %}—{% endif %}</td>
+          <td>{{ route.frequency }}</td>
+          <td>{% include "components/status_badge.html" with label=route.status tone="success" %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -2,7 +2,7 @@
 
 ## Scope
 
-`vehicles.VehicleLocation` stores historical GNSS samples. The [hardware ingestion API](GPS_INGESTION.md) now validates and persists device-authenticated samples. Committed samples are broadcast through the [vehicle WebSocket stream](REALTIME.md). Nearby-vehicle APIs and scheduled stale-device tasks remain future work.
+`vehicles.VehicleLocation` stores historical GNSS samples. The [hardware ingestion API](GPS_INGESTION.md) now validates and persists device-authenticated samples. Committed samples are broadcast through the [vehicle WebSocket stream](REALTIME.md). The [nearby-vehicle API](NEARBY_VEHICLES.md) filters fresh latest positions in PostGIS. Scheduled stale-device tasks remain future work.
 
 ## Fields and time semantics
 

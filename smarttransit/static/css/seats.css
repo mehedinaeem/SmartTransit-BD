@@ -1,0 +1,49 @@
+.seat-page-heading { margin-bottom: 1.5rem; }
+.seat-page-heading h1 { font-size: clamp(1.7rem, 4vw, 2.2rem); font-weight: 750; }
+.seat-page-heading .section-eyebrow { margin-top: 1.2rem; }
+.seat-departure, .seat-help { color: #536574; font-size: .875rem; }
+.seat-picker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 320px); gap: 1.5rem; align-items: start; }
+.seat-map-card, .seat-summary { background: #fff; border: 1px solid #dce5ed; border-radius: 20px; padding: 1.5rem; min-width: 0; }
+.seat-summary { position: sticky; top: 5.5rem; }
+.seat-summary h2 { font-size: 1.25rem; font-weight: 700; }
+.seat-summary dl > div { padding: 1rem 0; border-bottom: 1px solid #e4ebf1; }
+.seat-summary dt { font-weight: 500; color: #536574; }
+.seat-summary dd { font-size: 1.5rem; font-weight: 700; margin: .3rem 0 0; }
+.seat-summary .btn { width: 100%; margin: .5rem 0 1rem; min-height: 46px; }
+.seat-selection-note { font-size: .875rem; }
+.seat-legend { list-style: none; display: flex; flex-wrap: wrap; gap: .6rem 1rem; padding: 0; margin: 1rem 0 1.5rem; font-size: .8rem; }
+.seat-legend li { display: flex; align-items: center; gap: .4rem; }
+.seat-legend i { width: 14px; height: 14px; border: 1px solid var(--seat-border); border-radius: 4px; background: var(--seat-bg); }
+.seat-map [data-state="AVAILABLE"], .bus-seat[data-seat-state="AVAILABLE"] { --seat-bg: #e8f5ef; --seat-border: #398362; --seat-ink: #185337; }
+.seat-map [data-state="RESERVED"], .bus-seat[data-seat-state="RESERVED"] { --seat-bg: #fff1d4; --seat-border: #a77114; --seat-ink: #754d06; }
+.seat-map [data-state="OCCUPIED"], .bus-seat[data-seat-state="OCCUPIED"] { --seat-bg: #fee8e8; --seat-border: #bd4d4d; --seat-ink: #8a2929; }
+.seat-map [data-state="SELECTED"], .bus-seat[data-seat-state="SELECTED"] { --seat-bg: #1764c0; --seat-border: #124a8c; --seat-ink: #fff; }
+.seat-map [data-state="BLOCKED"], .bus-seat[data-seat-state="BLOCKED"] { --seat-bg: #e9edf1; --seat-border: #7a8793; --seat-ink: #414d59; }
+.bus-layout-scroll { overflow-x: auto; padding: .3rem; border-radius: 12px; }
+.bus-cabin { width: max-content; min-width: 100%; border: 2px solid #c8d5df; border-radius: 44px 44px 22px 22px; padding: 1.3rem .8rem .8rem; background: #f8fafc; }
+.bus-front { display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-bottom: 2px dashed #c8d5df; padding: 0 .5rem 1.2rem; margin-bottom: 1.2rem; color: #536574; font-size: .8rem; }
+.bus-driver { display: flex; flex-direction: column; align-items: center; padding: .4rem .7rem; border: 1px solid #bdcbd7; border-radius: 12px; color: #253c50; font-weight: 650; }
+.bus-driver > span { font-size: 1.5rem; }
+.bus-seat-rows { display: flex; flex-direction: column; gap: .8rem; }
+.bus-seat-row { display: flex; justify-content: center; }
+.bus-seat-bank { display: grid; grid-auto-flow: column; grid-auto-columns: 62px; gap: .45rem; }
+.bus-aisle { width: clamp(20px, 5vw, 42px); flex-shrink: 0; }
+.bus-seat, .seat-gap { width: 62px; min-height: 64px; }
+.bus-seat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; padding: .5rem .15rem; border: 1.5px solid var(--seat-border, #7a8793); border-bottom-width: 5px; border-radius: 11px 11px 7px 7px; background: var(--seat-bg, #e9edf1); color: var(--seat-ink, #414d59); }
+.bus-seat strong { font-size: 1rem; }
+.bus-seat span { font-size: .65rem; }
+.bus-seat:disabled { opacity: 1; cursor: not-allowed; }
+button.bus-seat[data-seat-state="AVAILABLE"]:hover { box-shadow: 0 0 0 2px #39836255; }
+.bus-seat:focus-visible, .bus-layout-scroll:focus-visible { outline: 3px solid #1764c0; outline-offset: 3px; }
+.bus-rear { margin-top: 1.3rem; text-align: center; font-size: .75rem; color: #697a89; }
+@media (max-width: 820px) {
+  .seat-picker { grid-template-columns: minmax(0, 1fr); }
+  .seat-summary { position: static; }
+}
+@media (max-width: 420px) {
+  .seat-map-card, .seat-summary { padding: 1rem .7rem; }
+  .bus-cabin { padding-left: .5rem; padding-right: .5rem; }
+  .bus-seat-bank { grid-auto-columns: 48px; gap: .3rem; }
+  .bus-seat, .seat-gap { width: 48px; min-height: 60px; }
+  .bus-seat span { font-size: .6rem; }
+}

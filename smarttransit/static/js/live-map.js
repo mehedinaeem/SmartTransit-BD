@@ -1,0 +1,322 @@
+/* Passenger Live Tracking Map (Leaflet + OpenStreetMap + Floating Bus Panel). */
+"use strict";
+
+(() => {
+  const root = document.getElementById("live-tracking");
+  if (!root) return;
+
+  const byId = (id) => document.getElementById(id);
+  const setText = (id, value) => {
+    const el = byId(id);
+    if (el) el.textContent = value;
+  };
+
+  if (!window.L) {
+    setText("connection-status", "Map library unavailable");
+    return;
+  }
+
+  const dataScript = byId("tracking-data");
+  if (!dataScript) return;
+  const initial = JSON.parse(dataScript.textContent);
+  const isDemo = Boolean(initial.is_demo_data);
+  const staleAfter = initial.stale_after_seconds || 120;
+  let clockOffset = Date.parse(initial.server_time) - Date.now();
+
+  const map = L.map("vehicle-map", { zoomControl: false }).setView([23.8103, 90.4125], 11);
+  L.control.zoom({ position: "topright" }).addTo(map);
+  L.tileLayer(initial.tile_url || "https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: initial.tile_attribution || "&copy; OpenStreetMap contributors",
+  }).addTo(map);
+
+  const routeLayer = L.layerGroup().addTo(map);
+  const buses = new Map();
+  let selectedCode = null;
+  let following = false;
+  let passengerMarker = null;
+  let accuracyCircle = null;
+  let watchId = null;
+
+  const busIconHtml = `<div class="bus-marker-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16M8 3v8m8-8v8M7 19v2m10-2v2"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg></div>`;
+
+  const nowMs = () => Date.now() + clockOffset;
+  const ageSeconds = (pos) => (pos ? Math.max(0, Math.floor((nowMs() - Date.parse(pos.timestamp)) / 1000)) : null);
+  const isStale = (pos) => !pos || !pos.gps_fix || ageSeconds(pos) >= staleAfter;
+  const validCoord = (p) => p && Number.isFinite(Number(p.latitude)) && Number.isFinite(Number(p.longitude));
+
+  function formatAge(seconds) {
+    if (seconds === null) return "No GPS";
+    if (seconds < 60) return `${seconds} sec ago`;
+    if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+    return `${Math.floor(seconds / 3600)} hr ago`;
+  }
+
+  function setStreamBadge(state, label) {
+    const el = byId("connection-status");
+    if (!el) return;
+    el.dataset.state = state;
+    el.textContent = label;
+  }
+
+  function setFollowing(value) {
+    following = Boolean(value);
+    const btn = byId("follow-bus");
+    if (!btn) return;
+    btn.setAttribute("aria-pressed", String(following));
+    btn.textContent = following ? "Following Bus" : "Follow Bus";
+    btn.classList.toggle("btn-primary", following);
+    btn.classList.toggle("btn-outline-secondary", !following);
+  }
+
+  map.on("dragstart", () => setFollowing(false));
+
+  function updatePanel() {
+    const bus = buses.get(selectedCode);
+    const panel = byId("selected-bus-panel");
+    if (!panel) return;
+    if (!bus) {
+      panel.hidden = true;
+      return;
+    }
+    panel.hidden = false;
+    setText("bus-code", bus.vehicle_id);
+    setText("bus-route", bus.route ? `${bus.route.origin} → ${bus.route.destination}` : "Route unassigned");
+    setText("bus-eta", bus.eta_minutes !== null && bus.eta_minutes !== undefined ? `${bus.eta_minutes} min` : "—");
+    const pos = bus.position;
+    const stale = isStale(pos);
+    setText("bus-speed", pos && !stale ? `${Math.round(pos.speed)} km/h` : "0 km/h");
+    setText("bus-seats", Number.isInteger(bus.available_seats) ? `${bus.available_seats} available` : "Unavailable");
+    setText("bus-next-stop", bus.next_stop || "—");
+    setText("bus-updated", `Last updated ${formatAge(ageSeconds(pos))}`);
+
+    const statusBadge = byId("bus-live-badge");
+    if (statusBadge) {
+      statusBadge.className = `st-badge ${stale ? "st-badge--warning" : "st-badge--success"}`;
+      statusBadge.innerHTML = `<span class="st-badge-dot"></span>${stale ? "GPS Stale" : (bus.status_label || "Live")}`;
+    }
+
+    const viewLink = byId("view-bus-link");
+    if (viewLink) {
+      viewLink.href = bus.bus_url || `/app/bus/${encodeURIComponent(bus.vehicle_id)}/`;
+    }
+    const followBtn = byId("follow-bus");
+    if (followBtn) followBtn.disabled = !bus.marker;
+  }
+
+  function renderMarkersState() {
+    for (const [code, bus] of buses) {
+      const el = bus.marker?.getElement();
+      if (!el) continue;
+      el.classList.toggle("is-selected", code === selectedCode);
+      el.classList.toggle("is-stale", isStale(bus.position));
+      el.classList.toggle("is-delayed", bus.status === "DELAYED");
+      el.classList.toggle("is-offline", bus.status === "OFFLINE");
+    }
+  }
+
+  function selectBus(code, panToBus = true) {
+    selectedCode = buses.has(code) ? code : null;
+    const switcher = byId("bus-select");
+    if (switcher && switcher.value !== (selectedCode || "")) {
+      switcher.value = selectedCode || "";
+    }
+    routeLayer.clearLayers();
+    setFollowing(false);
+
+    const bus = buses.get(selectedCode);
+    if (bus && bus.route && Array.isArray(bus.route.stops)) {
+      const stopCoords = [];
+      for (const stop of bus.route.stops) {
+        if (!validCoord(stop)) continue;
+        const pt = [Number(stop.latitude), Number(stop.longitude)];
+        stopCoords.push(pt);
+        L.circleMarker(pt, {
+          radius: 5,
+          color: "#1473E6",
+          weight: 2,
+          fillColor: "#FFFFFF",
+          fillOpacity: 1,
+        })
+          .bindTooltip(stop.name, { direction: "top", offset: [0, -6] })
+          .addTo(routeLayer);
+      }
+      if (stopCoords.length > 1) {
+        L.polyline(stopCoords, {
+          color: "#1473E6",
+          weight: 3.5,
+          opacity: 0.78,
+          dashArray: "7 6",
+        }).addTo(routeLayer);
+      }
+    }
+
+    if (panToBus && bus?.marker) {
+      map.setView(bus.marker.getLatLng(), Math.max(map.getZoom(), 13), { animate: true });
+    }
+    renderMarkersState();
+    updatePanel();
+  }
+
+  function upsertBus(incoming) {
+    let bus = buses.get(incoming.vehicle_id);
+    if (!bus) {
+      bus = { ...incoming, marker: null };
+      buses.set(incoming.vehicle_id, bus);
+    } else {
+      Object.assign(bus, incoming);
+    }
+    const pos = bus.position;
+    if (pos && validCoord(pos)) {
+      const pt = [Number(pos.latitude), Number(pos.longitude)];
+      if (!bus.marker) {
+        const icon = L.divIcon({
+          className: "bus-map-icon",
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+          html: busIconHtml,
+        });
+        bus.marker = L.marker(pt, { icon, title: bus.vehicle_id }).addTo(map);
+        bus.marker.bindTooltip(bus.vehicle_id, { direction: "top", offset: [0, -18] });
+        bus.marker.on("click", () => selectBus(bus.vehicle_id, true));
+      } else {
+        bus.marker.setLatLng(pt);
+      }
+      if (following && bus.vehicle_id === selectedCode) {
+        map.panTo(pt, { animate: true });
+      }
+    }
+  }
+
+  function applySnapshot(snapshot) {
+    if (!Array.isArray(snapshot.buses)) return;
+    clockOffset = Date.parse(snapshot.server_time) - Date.now();
+    const switcher = byId("bus-select");
+    const options = [];
+    for (const incoming of snapshot.buses) {
+      upsertBus(incoming);
+      const label = incoming.route
+        ? `${incoming.vehicle_id} · ${incoming.route.origin} → ${incoming.route.destination}`
+        : incoming.vehicle_id;
+      options.push(new Option(label, incoming.vehicle_id));
+    }
+    if (switcher) {
+      switcher.replaceChildren(...options);
+    }
+    const requested = new URLSearchParams(window.location.search).get("bus") || root.dataset.defaultBus;
+    if (!selectedCode) {
+      if (requested && buses.has(requested)) {
+        selectBus(requested, false);
+      } else if (snapshot.buses.length) {
+        selectBus(snapshot.buses[0].vehicle_id, false);
+      }
+    } else {
+      renderMarkersState();
+      updatePanel();
+    }
+  }
+
+  function fitAllBuses() {
+    const pts = [...buses.values()].filter((b) => b.marker).map((b) => b.marker.getLatLng());
+    if (pts.length) {
+      map.fitBounds(L.latLngBounds(pts), { padding: [55, 65], maxZoom: 13 });
+    }
+  }
+
+  byId("bus-select")?.addEventListener("change", (e) => selectBus(e.target.value, true));
+  byId("fit-buses")?.addEventListener("click", () => {
+    setFollowing(false);
+    fitAllBuses();
+  });
+  byId("follow-bus")?.addEventListener("click", () => {
+    const next = !following;
+    setFollowing(next);
+    const bus = buses.get(selectedCode);
+    if (next && bus?.marker) {
+      map.setView(bus.marker.getLatLng(), Math.max(map.getZoom(), 14), { animate: true });
+    }
+  });
+
+  byId("recenter-map")?.addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      window.SmartTransit?.toast("Geolocation is not supported by this browser.", { level: "warning" });
+      return;
+    }
+    if (passengerMarker) {
+      setFollowing(false);
+      map.setView(passengerMarker.getLatLng(), 15, { animate: true });
+      return;
+    }
+    if (watchId !== null) return;
+    watchId = navigator.geolocation.watchPosition(
+      ({ coords }) => {
+        const pt = [coords.latitude, coords.longitude];
+        if (!passengerMarker) {
+          accuracyCircle = L.circle(pt, {
+            radius: Math.min(coords.accuracy, 250),
+            color: "#1473E6",
+            weight: 1,
+            fillOpacity: 0.1,
+          }).addTo(map);
+          passengerMarker = L.circleMarker(pt, {
+            radius: 7,
+            color: "#FFFFFF",
+            weight: 3,
+            fillColor: "#1473E6",
+            fillOpacity: 1,
+          })
+            .bindTooltip("Your location")
+            .addTo(map);
+          map.setView(pt, 14, { animate: true });
+        } else {
+          passengerMarker.setLatLng(pt);
+          accuracyCircle.setLatLng(pt);
+        }
+      },
+      () => {
+        window.SmartTransit?.toast("Location permission denied or unavailable.", { level: "warning" });
+        if (watchId !== null) {
+          navigator.geolocation.clearWatch(watchId);
+          watchId = null;
+        }
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+    );
+  });
+
+  applySnapshot(initial);
+  fitAllBuses();
+
+  // Keep relative timestamps ticking every second
+  const tickTimer = setInterval(updatePanel, 1000);
+
+  // Connect live WebSocket when live backend stream is active; otherwise keep clean Demo status
+  let ws = null;
+  if (isDemo) {
+    setStreamBadge("demo", "Demo Telemetry");
+  } else if (window.TransitSocket) {
+    ws = new window.TransitSocket("/ws/vehicles/", {
+      onStateChange: (state) => {
+        if (state === "connected") setStreamBadge("connected", "Live Stream");
+        else if (state === "connecting" || state === "reconnecting") setStreamBadge("connecting", "Connecting");
+        else setStreamBadge("disconnected", "Disconnected");
+      },
+      onMessage: (event) => {
+        if (event?.type === "vehicle.location" && buses.has(event.vehicle_id)) {
+          const bus = buses.get(event.vehicle_id);
+          bus.position = event;
+          upsertBus(bus);
+          renderMarkersState();
+          updatePanel();
+        }
+      },
+    });
+    ws.connect();
+  }
+
+  window.addEventListener("pagehide", () => {
+    clearInterval(tickTimer);
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    ws?.stop();
+  });
+})();

@@ -1,0 +1,25 @@
+{% if seat %}
+  {% if selectable %}
+  <button type="button"
+          class="bus-seat"
+          data-seat-id="{{ seat.seat_id }}"
+          data-seat-code="{{ seat.seat_code }}"
+          data-seat-state="{{ seat.final_state }}"
+          data-fare="{{ seat.fare|default_if_none:''|floatformat:'2u' }}"
+          aria-label="Seat {{ seat.seat_code }}, {{ seat.final_state|title }}"
+          aria-pressed="false"
+          {% if seat.final_state != 'AVAILABLE' %}disabled{% endif %}>
+    <strong>{{ seat.seat_code }}</strong>
+    <span data-seat-label>{{ seat.final_state|title }}</span>
+  </button>
+  {% else %}
+  <span class="bus-seat"
+        data-seat-state="{{ seat.final_state }}"
+        aria-label="Seat {{ seat.seat_code }}, {{ seat.final_state|title }}">
+    <strong>{{ seat.seat_code }}</strong>
+    <span>{{ seat.final_state|title }}</span>
+  </span>
+  {% endif %}
+{% else %}
+  <span class="seat-gap" aria-hidden="true"></span>
+{% endif %}

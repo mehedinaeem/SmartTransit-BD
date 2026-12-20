@@ -1,61 +1,22 @@
 # Passenger home
 
-## Entry point and authentication
+`GET /app/` (`dashboard:passenger-home`) renders Django Templates for active session-authenticated passengers, operators, and admins. Anonymous users are redirected to login. The page greets the current user and provides destination search, quick actions, real nearby bus results, and Home/Routes/Live/Tickets/Profile navigation.
 
-`GET /app/` is named `dashboard:passenger-home` and uses `templates/passenger/home.html`. It requires an active session-authenticated user with `VIEW_PUBLIC_TRANSPORT`; all three existing roles may browse it. Anonymous requests redirect to sign-in. Successful sign-in now defaults to Home, while a safe explicit `next` destination remains supported. Profile remains at `/app/profile/`.
+Home no longer has a demo bus provider. Its initial state is **Location required**. Tapping **Use my location** requests browser permission, then queries the [PostGIS nearby endpoint](NEARBY_VEHICLES.md) with actual coordinates. Denied permission, unavailable location, loading, no nearby buses, no search matches, API errors, and expired sessions have explicit states. No coordinates are invented or inferred.
 
-The greeting uses the current user's name. The page contains destination search, four quick actions, a nearby-bus list, and the Home/Routes/Live/Tickets/Profile mobile navigation. It does not expose an operator dashboard or additional transport APIs.
+`static/js/nearby.js` uses vanilla JavaScript and session-authenticated fetch. It supports radius selection, debounced destination search, request cancellation, bounded response refresh, and memory-only coordinates. Search text is bounded to 100 characters. Coordinates expire after one minute and must be refreshed. The initial server render ignores coordinate query parameters and does not query the fleet. A JavaScript-disabled browser receives an explanation rather than sample results.
 
-## Data service
+Cards show vehicle code, current route, database distance, speed, GPS update time, and a live-map link. Seat counts display unavailable until occupancy is connected. ETAs and approaching status are not fabricated. Displayed route/vehicle text is inserted safely with `textContent`. Precise coordinates are sent to Django for the search; the endpoint does not save passenger positions. See the nearby endpoint documentation for logging/privacy details.
 
-`apps.dashboard.services.get_nearby_buses(query=...)` supplies a `NearbyBusesResult` containing immutable `NearbyBus` records. The three requested records are defined in the service, not in HTML:
+Live Tracking links to `/app/live/`. Routes, booking, and tickets retain accurate availability notices. Shared mobile and desktop navigation use reversed URLs. The page keeps its existing mobile-first visual design, reusable icons, and Django session shell.
 
-| Vehicle | Route | Distance | ETA | Seats | Status |
-| --- | --- | --- | --- | --- | --- |
-| BUS-06 | JKKNIU → Mymensingh | 1.2 km | 6 min | 8 | Approaching |
-| BUS-12 | Trishal → Mymensingh | 2.8 km | 12 min | 15 | — |
-| BUS-19 | JKKNIU → Netrokona | 4.1 km | 18 min | 5 | — |
+Relevant files:
 
-These are **demo context values**, not live vehicle locations, occupancy observations, or routing estimates. A visible source label explains that distances, arrival times, and seats are samples. No demo vehicles or bookings are inserted into PostgreSQL.
+- `apps/dashboard/views.py`, `forms.py`, `navigation.py`: protected page, search form, navigation.
+- `apps/vehicles/nearby.py`, `api/serializers.py`, `api/views.py`: spatial service and API.
+- `templates/passenger/home.html`, `partials/nearby_buses.html`: page and reusable card/state markup.
+- `static/js/nearby.js`, `static/css/app.css`: browser consent/search logic and styling.
+- `tests/test_passenger_home.py`, `tests/test_nearby_vehicles.py`: access, safe rendering, API and PostGIS tests.
+- `tests/browser/nearby_home.py`: optional isolated Chrome permission and layout checks.
 
-Replace the provider behind the same result contract when real nearby data is available. The future provider must use PostGIS spatial filtering/distance queries, enforce GNSS freshness, and obtain occupancy/ETA from their authoritative sources. The current service performs text filtering only; it does not compute geographic distances or infer a passenger's location.
-
-## Search and states
-
-`DestinationSearchForm` validates a bounded `q` query. Search matches destination, origin, and vehicle code case-insensitively, with multiple terms. Normal GET submission works without JavaScript. With HTMX, typing or submitting updates `#nearby-bus-results` and pushes the query into the URL while preserving the shell and current greeting.
-
-The view returns a fragment only when `HX-Request=true` and `HX-Target=nearby-bus-results`. Other requests, including body/history restores, receive the complete document. Responses are non-cacheable.
-
-- **Ready:** service-backed bus cards and the demo source notice.
-- **Loading:** a real HTMX indicator and busy target state while a request is pending; no artificial loading delay in application code.
-- **No search matches:** an empty state with a “Show all buses” recovery link.
-- **No records:** “No data available” with a clear explanation.
-- **Invalid search:** validation guidance without calling the provider.
-- **Unavailable provider:** a sanitized error with a query-preserving retry action. `NearbyBusesUnavailable` is the provider's recoverable error contract; internal exception details are not displayed.
-
-## Navigation and quick actions
-
-`apps.dashboard.navigation` supplies labels, icons, destinations, and availability messages. Home, Live, and Profile resolve to implemented URLs. Live Tracking opens the [real GPS tracking page](LIVE_TRACKING.md). Routes, Tickets, Book Ticket, and My Tickets open the shared accessible modal with an accurate availability notice. Home itself still uses demo bus information; the live page reads actual database telemetry.
-
-The mobile navigation displays all five destinations without horizontal scrolling. Desktop navigation uses the same items. Future implemented pages should replace the corresponding notice with a reversed URL in this one navigation layer.
-
-## Files and validation
-
-- `apps/dashboard/services.py`: demo provider and presentation records.
-- `apps/dashboard/forms.py`: bounded search form.
-- `apps/dashboard/views.py`: protected full-page/fragment rendering and state handling.
-- `apps/dashboard/navigation.py`: reusable navigation and quick actions.
-- `templates/passenger/home.html`: passenger page shell.
-- `templates/passenger/partials/nearby_buses.html`: service-driven list/states.
-- `templates/partials/error_state.html`: retryable error presentation.
-- `static/css/app.css`, `static/js/app.js`: responsive appearance and notice handling.
-- `tests/test_passenger_home.py`: service, view, permission, search, escaping, and state tests.
-
-```bash
-python manage.py check
-python manage.py test tests.test_passenger_home
-# With PostGIS available, verify the complete application:
-python manage.py test tests
-```
-
-No schema change is required for the home page. Browser checks cover 320/390/768/1440px layouts, navigation notices, loading feedback, search and clearing, empty/error/retry flows, and normal GET search without JavaScript.
+No schema migration is required. See [NEARBY_VEHICLES.md](NEARBY_VEHICLES.md) for the request/response contract, spatial-query design, freshness policy, setup, and validation commands.

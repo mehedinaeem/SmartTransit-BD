@@ -13,7 +13,7 @@
   }
   const initial = JSON.parse(byId("tracking-data").textContent);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const map = L.map("vehicle-map", {zoomControl: false}).setView([24.65, 90.4], 11);
+  const map = L.map("vehicle-map", {zoomControl: false}).setView([23.8103, 90.4125], 11);
   L.control.zoom({position: "topright"}).addTo(map);
   const tiles = L.tileLayer(initial.tile_url, {
     maxZoom: 19, attribution: initial.tile_attribution,
@@ -257,6 +257,8 @@
   }
   applySnapshot(initial);
   fitBuses();
+  const requestedBus = new URLSearchParams(window.location.search).get('bus');
+  if (requestedBus && buses.has(requestedBus)) selectBus(requestedBus);
   const statusTimer = setInterval(refreshStatus, 1000);
   snapshotTimer = setInterval(refreshSnapshot, 60000);
   connect();

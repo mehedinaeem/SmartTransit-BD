@@ -1,0 +1,146 @@
+{% extends "base/operator_base.html" %}
+{% load static %}
+{% block title %}Operations Overview | SmartTransit BD{% endblock %}
+{% block operator_css %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+{% endblock %}
+{% block content %}
+<header class="ops-page-head">
+  <div>
+    <p class="ops-breadcrumb">Operations / Overview</p>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h1>Fleet Operations</h1>
+      {% if is_demo_data %}<span class="demo-pill">Demo data</span>{% endif %}
+    </div>
+    <p class="ops-page-subtitle">Recorded fleet status, current journeys and device receipts.</p>
+  </div>
+  <div class="ops-head-actions">
+    <span class="text-muted tabular-nums" style="font-size: 0.78rem;">Snapshot {{ as_of|date:"d M Y · H:i" }}</span>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'dashboard:operator-overview' %}">
+      {% include "partials/icon.html" with name="refresh" %}
+      <span>Refresh</span>
+    </a>
+    <a class="btn btn-primary btn-sm" href="{% url 'dashboard:operator-fleet' %}">
+      {% include "partials/icon.html" with name="map" %}
+      <span>Full Fleet Map</span>
+    </a>
+  </div>
+</header>
+
+<section class="ops-kpi-strip" aria-label="Fleet summary metrics">
+  {% for metric in metrics %}
+  <article class="ops-kpi-cell">
+    <h2 class="ops-kpi-label">{{ metric.label }}</h2>
+    <p class="ops-kpi-value{% if metric.value == None %} is-empty{% endif %}">
+      {% if metric.value != None %}
+        {% if metric.percent %}{{ metric.value|floatformat:1 }}%{% else %}{{ metric.value }}{% endif %}
+      {% else %}
+        No data available
+      {% endif %}
+    </p>
+    <p class="ops-kpi-detail">{{ metric.detail }}</p>
+  </article>
+  {% endfor %}
+</section>
+
+<div class="ops-overview-grid">
+  <section class="ops-panel" aria-labelledby="overview-map-title">
+    <header class="ops-panel-head">
+      <div>
+        <h2 id="overview-map-title">Live Fleet preview</h2>
+        <p>Dhaka-area, Mymensingh and Netrokona services · latest recorded positions</p>
+      </div>
+      <a class="section-link" href="{% url 'dashboard:operator-fleet' %}">Open Live Fleet →</a>
+    </header>
+    {% if tracking_data.buses %}<div id="operator-overview-map" class="ops-overview-map" role="region" aria-label="Operator fleet map"></div>{% else %}<div class="p-4">{% include 'components/empty_state.html' with title='No data available' description='Recorded fleet positions will appear here when available.' icon='map' %}</div>{% endif %}
+  </section>
+
+  <section class="ops-panel" aria-labelledby="fleet-status-title">
+    <header class="ops-panel-head">
+      <div>
+        <h2 id="fleet-status-title">Fleet Status</h2>
+        <p>Operational vehicle distribution</p>
+      </div>
+      {% if fleet.total %}<span class="text-muted tabular-nums" style="font-size: 0.75rem; font-weight: 600;">{{ fleet.total }} total</span>{% endif %}
+    </header>
+    <div class="ops-panel-body">
+      {% if fleet.total %}<ul class="ops-status-list">
+        {% for row in fleet_status %}
+        <li>
+          <div class="ops-status-row">
+            <span class="ops-status-name">
+              <span class="ops-status-dot" data-tone="{{ row.tone }}" aria-hidden="true"></span>
+              {{ row.label }}
+            </span>
+            <strong class="tabular-nums">{{ row.count }}</strong>
+          </div>
+          <div class="ops-bar-track" aria-hidden="true">
+            <div class="ops-bar-fill" data-tone="{{ row.tone }}" style="width: {% widthratio row.count fleet.total 100 %}%;"></div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>{% else %}{% include "components/empty_state.html" with title="No data available" description="No registered vehicle statuses to report." icon="bus" %}{% endif %}
+
+      <div class="mt-4 pt-3 border-top">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="text-uppercase fw-bold" style="font-size: 0.68rem; letter-spacing: 0.06em; color: var(--st-secondary);">Edge &amp; CV Pipeline</span>
+          <a class="section-link" style="font-size: 0.72rem;" href="{% url 'dashboard:operator-occupancy' %}">Seat monitor</a>
+        </div>
+        <div class="d-grid gap-2" style="font-size: 0.78rem;">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="text-muted">CV Model</span>
+            {% include "components/status_badge.html" with label="Training & Testing" tone="warning" %}
+          </div>
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="text-muted">Raspberry Pi</span>
+            {% include "components/status_badge.html" with label="Integration In Progress" tone="info" %}
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="ops-bottom-grid">
+  <section class="ops-panel" aria-labelledby="recent-activity-title">
+    <header class="ops-panel-head">
+      <div>
+        <h2 id="recent-activity-title">Recent Activity</h2>
+        <p>Latest bookings, GPS receipts, and fleet events</p>
+      </div>
+      <a class="section-link" href="{% url 'dashboard:operator-alerts' %}">View alerts →</a>
+    </header>
+    {% if activity %}
+    <ol class="ops-activity-list">
+      {% for item in activity %}
+      <li class="ops-activity-item">
+        <span class="ops-activity-icon">{% include "partials/icon.html" with name=item.icon %}</span>
+        <div class="ops-activity-copy">
+          <strong>{{ item.label }} · {{ item.reference }}</strong>
+          <span>{{ item.detail }}</span>
+        </div>
+        <time class="ops-activity-time" datetime="{{ item.at|date:'c' }}">{{ item.at|date:"H:i" }}</time>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+      <div class="p-3">{% include "components/empty_state.html" with title="No data available" description="Bookings and hardware telemetry logs will appear here." icon="clock" %}</div>
+    {% endif %}
+  </section>
+
+  <section class="ops-panel" aria-labelledby="fleet-records-title">
+    <header class="ops-panel-head"><div><h2 id="fleet-records-title">Fleet records</h2><p>Current trips, GPS freshness and measured seat occupancy</p></div></header>
+    {% if fleet_rows %}<div class="ops-table-wrap" tabindex="0" role="region" aria-label="Fleet preview records"><table class="ops-table"><thead><tr><th scope="col">Vehicle</th><th scope="col">Current route</th><th scope="col">GPS</th><th scope="col">Occupancy</th></tr></thead><tbody>
+    {% for row in fleet_rows %}<tr><th scope="row">{{ row.vehicle.vehicle_code }}<span class="d-block text-muted small">{{ row.vehicle.get_status_display }}{% if not row.vehicle.active %} · Disabled{% endif %}</span></th><td>{% if row.trip %}{{ row.trip.route.origin }} → {{ row.trip.route.destination }}{% else %}No data available{% endif %}</td><td>{{ row.gps_label }}{% if row.gps_age != None %}<span class="d-block text-muted small">{{ row.gps_age }} sec ago</span>{% endif %}</td><td>{% if row.occupancy %}{{ row.occupancy }}{% else %}No data available{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="p-3">{% include 'components/empty_state.html' with title='No data available' description='Registered fleet records will appear here.' icon='bus' %}</div>{% endif %}
+  </section>
+</div>
+
+<p class="small text-muted mt-3">Today follows the local operating date. Booking counts are not boarding counts; occupancy requires complete, fresh seat observations. Refresh to update this snapshot.</p>
+{{ tracking_data|json_script:"operator-tracking-data" }}
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
+<script src="{% static 'js/operator-map.js' %}" defer></script>
+{% endblock %}

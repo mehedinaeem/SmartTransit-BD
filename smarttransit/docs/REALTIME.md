@@ -68,7 +68,7 @@ socket.onmessage = ({data}) => {
 socket.onclose = () => clearInterval(heartbeat);
 ```
 
-The [passenger tracking page](LIVE_TRACKING.md) at `/app/live/` uses this stream with real database snapshots. Passenger home continues to use clearly identified demo data.
+The [passenger tracking page](LIVE_TRACKING.md) at `/app/live/` uses this stream with real database snapshots. Passenger home now uses the [PostGIS nearby API](NEARBY_VEHICLES.md) after browser geolocation permission.
 
 ## Verification
 

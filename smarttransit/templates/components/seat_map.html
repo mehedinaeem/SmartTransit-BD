@@ -1,0 +1,35 @@
+<div class="seat-map" data-seat-map role="group" aria-label="Bus seat layout">
+  <ul class="seat-legend" aria-label="Seat state legend">
+    <li data-state="AVAILABLE"><i aria-hidden="true"></i>Available</li>
+    <li data-state="RESERVED"><i aria-hidden="true"></i>Reserved</li>
+    <li data-state="OCCUPIED"><i aria-hidden="true"></i>Occupied</li>
+    <li data-state="SELECTED"><i aria-hidden="true"></i>Selected</li>
+    <li data-state="BLOCKED"><i aria-hidden="true"></i>Blocked</li>
+  </ul>
+  {% if seat_rows %}
+  <div class="bus-layout-scroll" role="region" aria-label="Cabin seat rows" tabindex="0">
+    <div class="bus-cabin">
+      <div class="bus-front">
+        <span>Entrance</span>
+        <span class="bus-driver">DRIVER</span>
+      </div>
+      <div class="bus-seat-rows">
+        {% for row in seat_rows %}
+        <div class="bus-seat-row" role="group" aria-label="Row {{ row.number }}">
+          <div class="bus-seat-bank">
+            {% for seat in row.left %}{% include 'components/seat.html' with seat=seat selectable=selectable only %}{% endfor %}
+          </div>
+          <span class="bus-aisle" aria-hidden="true">{{ row.number }}</span>
+          <div class="bus-seat-bank">
+            {% for seat in row.right %}{% include 'components/seat.html' with seat=seat selectable=selectable only %}{% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="bus-rear" aria-hidden="true">Rear of Cabin</div>
+    </div>
+  </div>
+  {% else %}
+    {% include "components/empty_state.html" with title="No seat layout configured" description="Seats will appear when a cabin layout is configured for this vehicle." icon="seat" %}
+  {% endif %}
+</div>
