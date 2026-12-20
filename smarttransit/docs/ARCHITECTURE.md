@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This is a newly written Django-only foundation. The accounts app provides the custom User, initial migration, session login/logout, profile, and reusable role/ownership/scope permissions. Vehicle, Seat, Device, Route, Stop, Trip, and VehicleLocation models now provide the transport data foundation. [GPS.md](GPS.md) documents separate GNSS/server timestamps, indexed latest-position reads, stale detection, and monotonic device last-seen updates. Booking flows, live feeds, and hardware integrations are not implemented. See [MODELS.md](MODELS.md) for the schema and constraints. Infrastructure endpoints provide Django liveness, the OpenAPI schema, and locally served Swagger UI.
+This is a newly written Django-only foundation. The accounts app provides the custom User, initial migration, session login/logout, profile, and reusable role/ownership/scope permissions. Vehicle, Seat, Device, Route, Stop, Trip, and VehicleLocation models now provide the transport data foundation. [GPS.md](GPS.md) documents separate GNSS/server timestamps, indexed latest-position reads, stale detection, and monotonic device last-seen updates. The device-only [GPS ingestion API](GPS_INGESTION.md) persists real packets with device provenance, replay handling, and transactional receipt updates. Committed GPS samples feed the session-authenticated [vehicle WebSocket stream](REALTIME.md) through Redis. The [passenger live map](LIVE_TRACKING.md) combines that stream with database snapshots, ordered stops, and browser-only geolocation. Booking flows remain future work. See [MODELS.md](MODELS.md) for the schema and constraints. Infrastructure endpoints provide Django liveness, the OpenAPI schema, and locally served Swagger UI.
 
 Hardware context supplied by the project owner: the GPS/GNSS prototype is completed, cellular transmission works, computer vision is in training/testing, Raspberry Pi integration is in progress, and full production deployment is incomplete. No previous hardware or application code is imported into this repository; these statuses are context, not verified capabilities of this scaffold.
 
@@ -13,7 +13,7 @@ One Django project owns server-rendered HTML, authentication, APIs, domain rules
 ```text
 Passenger / operator browser
     | HTTPS: Django Templates, HTMX, vanilla JS
-    | WebSocket: future authorized live streams
+    | WebSocket: session-authenticated vehicle stream
     v
 Daphne / ASGI -> Django + DRF + Channels
     |                  |                 |
@@ -23,11 +23,11 @@ PostgreSQL/PostGIS  Redis channel layer  Redis Celery broker
                                           v
                                     Celery workers
 
-ESP32 + A7670E + GNSS --> future authenticated telemetry API
+ESP32 + A7670E + GNSS --> device-authenticated telemetry API
 Raspberry Pi + camera --> local YOLO inference --> future occupancy API
 ```
 
-These are planned runtime flows. The foundation currently wires the components but has no domain handlers or tasks.
+GPS ingestion and vehicle broadcasting are implemented. The transaction service schedules publication after commit; a separate publisher handles bounded Redis retries. Consumers handle session authorization, group membership, protocol validation, and forwarding only. Occupancy ingestion and background application tasks remain planned.
 
 ## Project boundaries
 
@@ -51,7 +51,7 @@ These are planned runtime flows. The foundation currently wires the components b
 | `vision/` | New Raspberry Pi inference and calibration code |
 | `tests/` | Cross-cutting foundation and later integration tests |
 
-The accounts URL module is mounted for session login/logout and `/app/profile/`. Other app URL modules remain placeholders. Infrastructure routes are Django Admin, `/api/health/`, `/api/schema/`, and `/api/docs/`. An empty root response is intentional; passenger/operator screens will be introduced in their own stages.
+The accounts URL module is mounted for session login/logout and `/app/profile/`; the dashboard URL module provides the passenger home at `/app/` using an explicitly labeled demo data service. Other app URL modules remain placeholders. Infrastructure routes are Django Admin, `/api/health/`, `/api/schema/`, and `/api/docs/`. An empty root response is intentional; passenger/operator screens will be introduced in their own stages.
 
 ## Settings and infrastructure
 
@@ -67,9 +67,9 @@ The accounts URL module is mounted for session login/logout and `/app/profile/`.
 
 ## Web presentation plan
 
-Django Templates will render the initial page and preserve normal form and link behavior. HTMX will enhance partial updates; Alpine.js will handle small local interactions; vanilla JavaScript will handle maps and live events. Bootstrap 5 and restrained custom CSS will provide responsive layouts, with mobile-first passenger pages and responsive desktop-oriented operator pages.
+The [template UI foundation](UI.md) supplies mobile-first passenger and responsive desktop-oriented operator shells, shared feedback/navigation partials, Bootstrap 5, and restrained custom CSS. HTMX is wired for future partial updates, Alpine.js handles local state, and vanilla JavaScript handles feedback/CSRF/request lifecycles. Normal forms and links retain Django behavior. The [passenger home](PASSENGER_HOME.md) implements journey search over the requested demo bus data and shared UI states. Live-event/map logic, ticketing, and other full transport pages are not implemented yet.
 
-Leaflet will render OpenStreetMap-based maps; Chart.js will render actual operational aggregates. Before adding these libraries, pin versions, vendor browser distributions locally, preserve license notices, and document updates. Select a tile provider and comply with its attribution and usage terms. No transport UI libraries or production charts are introduced in this foundation. Swagger UI assets are installed locally using drf-spectacular-sidecar.
+Leaflet will render OpenStreetMap-based maps; Chart.js will render actual operational aggregates. When adding map/chart libraries, pin versions, vendor browser distributions locally, preserve license notices, and document updates. Select a tile provider and comply with its attribution and usage terms. Bootstrap, HTMX, and Alpine browser assets are vendored locally with licenses and a version/checksum manifest. No maps or production charts are introduced yet. Swagger UI assets are installed locally using drf-spectacular-sidecar.
 
 ## Data and security plans
 
@@ -77,7 +77,7 @@ The web interface will use Django sessions and CSRF protections. DRF defaults to
 
 `AUTH_USER_MODEL` is configured as `accounts.User` before the first migration. The initial account migration is committed, with role/flag consistency and case-insensitive email uniqueness constraints. [ACCOUNTS.md](ACCOUNTS.md) defines session authentication and the permission policy. Vehicle/device identity, spatial stops, trips, and physical seats are now modeled with database constraints. Booking/reservation constraints and operator assignment relationships remain future work. PostgreSQL will be the durable source of truth; Redis must not be the only copy of accepted telemetry or bookings.
 
-GPS history now records GNSS capture time and server receipt time separately and validates coordinates and measurements. Latest-position reads handle out-of-order capture times and a bounded future-clock tolerance. Future ingress must enforce event idempotency, offline replay contracts, authenticated device-to-vehicle association, and server-controlled receipt times. Nearby queries must use PostGIS spatial queries rather than scanning all vehicles in Python.
+GPS history now records GNSS capture time and server receipt time separately and validates coordinates and measurements. Latest-position reads handle out-of-order capture times and a bounded future-clock tolerance. Hardware ingress now enforces source-device/capture-time idempotency, bounded new-packet age/future skew, exact retry acknowledgement, authenticated current device-to-vehicle association, and server-controlled receipt times. Real board/modem field testing remains separate from the server integration tests. Nearby queries must use PostGIS spatial queries rather than scanning all vehicles in Python.
 
 Vision processing should stay on the Raspberry Pi and send minimum required seat observations with confidence, timestamp, and model/calibration versions. Do not retain raw passenger video by default. Collection, access, and retention rules must precede any training-data capture.
 

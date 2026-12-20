@@ -1,0 +1,10 @@
+{% if messages %}
+<section class="app-alerts" aria-label="Notifications">
+  {% for message in messages %}
+  <div class="alert app-alert alert-{% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}danger{% elif message.level == DEFAULT_MESSAGE_LEVELS.WARNING %}warning{% elif message.level == DEFAULT_MESSAGE_LEVELS.SUCCESS %}success{% else %}info{% endif %}" role="{% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}alert{% else %}status{% endif %}" x-data="dismissibleAlert" x-show="visible">
+    <div class="alert-copy">{{ message }}</div>
+    <button class="icon-button" type="button" @click="dismiss" aria-label="Dismiss notification">{% include "partials/icon.html" with name="close" %}</button>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}

@@ -2,7 +2,7 @@
 
 ## Scope
 
-`vehicles.VehicleLocation` stores historical GNSS samples. No GPS ingestion API, nearby-vehicle endpoint, WebSocket broadcast, or scheduled stale-device task is implemented in this stage.
+`vehicles.VehicleLocation` stores historical GNSS samples. The [hardware ingestion API](GPS_INGESTION.md) now validates and persists device-authenticated samples. Committed samples are broadcast through the [vehicle WebSocket stream](REALTIME.md). Nearby-vehicle APIs and scheduled stale-device tasks remain future work.
 
 ## Fields and time semantics
 
@@ -10,6 +10,7 @@
 | --- | --- |
 | `id` | Generated UUID primary key |
 | `vehicle` | Protected Vehicle reference; reverse relation `vehicle.locations` |
+| `device` | Protected source Device for API data; nullable only for historical/manual rows |
 | `location` | WGS84 `PointField`, geography enabled, spatial index enabled |
 | `speed_kmh` | Nonnegative decimal speed, two decimal places |
 | `heading` | Decimal heading in degrees, `0 <= heading < 360`, two decimal places |
@@ -21,7 +22,7 @@
 
 GNSS capture time and server receipt time are independent. A packet captured an hour ago and uploaded now remains an hour-old position, even though its device has just communicated. Never fill `received_at` from the hardware timestamp.
 
-`received_at` defaults to Django's current time when a model instance is constructed. A future ingress handler must capture server time as early as it receives the packet and explicitly pass that value when persistence is delayed or queued. Do not expose receipt time as a device-writable serializer field. Model field validators require aware datetime values; future API parsing must also require explicit UTC offsets.
+`received_at` defaults to Django's current time when a model instance is constructed. The ingestion view captures server time before authentication/body validation and explicitly passes it to persistence. Future queued ingestion must preserve that initial receipt time. Do not expose receipt time as a device-writable serializer field. Model field validators require aware datetime values; hardware API parsing also requires explicit UTC offsets.
 
 Clock skew is possible, so there is no database constraint forcing capture time to precede receipt time. Suspicious future samples remain distinguishable and are excluded by the normal latest-position service. Both timestamps use Django's timezone-aware storage, with local display handled separately.
 
@@ -37,7 +38,7 @@ Speed and HDOP use six total digits and two decimal places (`0` to `9999.99`); h
 - `gps_vehicle_latest_idx` indexes `(vehicle, gps_timestamp DESC, received_at DESC, id DESC)`.
 - `gps_vehicle_fix_latest_idx` indexes the same columns only for `gps_fix=True` rows.
 
-The composite indexes' leading vehicle column covers vehicle lookups; a redundant standalone foreign-key index is intentionally disabled. The full and partial indexes support diagnostic and valid-fix reads respectively. There is no unique constraint on `(vehicle, gps_timestamp)` because distinct observations/devices may report the same capture time; ingestion idempotency needs a separately defined event contract.
+The composite indexes' leading vehicle column covers vehicle lookups; a redundant standalone foreign-key index is intentionally disabled. The full and partial indexes support diagnostic and valid-fix reads respectively. There is no unique constraint on `(vehicle, gps_timestamp)` because distinct trackers may report the same capture time. API idempotency is enforced by the conditional unique `(device, gps_timestamp)` constraint for sourced rows. Historical rows without a device remain compatible.
 
 `get_latest_vehicle_location()` performs one ordered, limited database query rather than loading or sorting a vehicle's history in Python. It orders by capture time, then receipt time, then UUID for deterministic ties. It returns a history row, not a separately maintained current-position record.
 
@@ -76,11 +77,11 @@ last_seen = get_device_last_seen(device)
 
 `get_device_last_seen()` reads the authoritative database value, returns null for a known never-seen device, and raises `Device.DoesNotExist` for an unknown identifier. This avoids confusing unknown devices with known devices that have not communicated.
 
-These are trusted server-side helpers, not authentication mechanisms. Future ingress must authenticate the hardware and verify its vehicle association before calling them. Location persistence and last-seen updates should be coordinated in a transaction when introduced together. A recently seen device may still have stale/no GPS data; a usable GNSS fix is not proof that every associated device is online.
+These are trusted server-side helpers, not authentication mechanisms. The hardware ingress authenticates the device key, rechecks its current vehicle assignment and key state under locks, and coordinates location persistence/last-seen updates in one transaction. A recently seen device may still have stale/no GPS data; a usable GNSS fix is not proof that every associated device is online.
 
 ## Migration and tests
 
-The schema is in `vehicles/0002_vehiclelocation.py`. Apply it only against the configured PostGIS database:
+GPS history is introduced in `vehicles/0002_vehiclelocation.py`; `vehicles/0003_vehiclelocation_device_and_more.py` adds source-device attribution and deduplication. Device public key IDs are added through `devices/0002_device_key_id.py`. Apply it only against the configured PostGIS database:
 
 ```bash
 python manage.py migrate

@@ -7,7 +7,7 @@ from unittest.mock import patch
 from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models.deletion import ProtectedError
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -82,12 +82,25 @@ class GPSPersistenceTests(TestCase):
 
     def test_database_rejects_invalid_measurements(self):
         for values in (
-            {"speed_kmh": -1}, {"speed_kmh": Decimal("NaN")},
+            {"speed_kmh": -1},
             {"heading": 360}, {"heading": -1}, {"satellites": -1},
-            {"hdop": -1}, {"hdop": Decimal("NaN")},
+            {"hdop": -1},
         ):
             with self.subTest(values=values), self.assertRaises(IntegrityError), transaction.atomic():
                 self.sample(**values)
+
+    def test_database_checks_reject_nan_when_orm_conversion_is_bypassed(self):
+        # DecimalField already rejects NaN before SQL; raw updates prove that
+        # PostgreSQL's numeric checks also protect writes outside the ORM.
+        sample = self.sample()
+        quote = connection.ops.quote_name
+        for field in ("speed_kmh", "hdop"):
+            with self.subTest(field=field), self.assertRaises(IntegrityError), transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        f"UPDATE {quote(VehicleLocation._meta.db_table)} SET {quote(field)} = %s WHERE id = %s",
+                        [Decimal("NaN"), sample.pk],
+                    )
 
     def test_postgis_radius_and_distance_queries(self):
         sample = self.sample()

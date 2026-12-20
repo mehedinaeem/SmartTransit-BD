@@ -62,6 +62,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.dashboard.context_processors.navigation",
             ],
         },
     },
@@ -95,7 +96,7 @@ AUTH_PASSWORD_VALIDATORS = [
 AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "accounts:profile"
+LOGIN_REDIRECT_URL = "dashboard:passenger-home"
 LOGOUT_REDIRECT_URL = "accounts:login"
 LANGUAGE_CODE = "en"
 TIME_ZONE = "Asia/Dhaka"
@@ -110,6 +111,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 GPS_STALE_AFTER_SECONDS = env_int("GPS_STALE_AFTER_SECONDS", 120, minimum=1)
 GPS_FUTURE_TOLERANCE_SECONDS = env_int("GPS_FUTURE_TOLERANCE_SECONDS", 30)
+GPS_MAX_PACKET_AGE_SECONDS = env_int("GPS_MAX_PACKET_AGE_SECONDS", 300, minimum=1)
+VEHICLE_WS_REDIS_TIMEOUT_SECONDS = env_int("VEHICLE_WS_REDIS_TIMEOUT_SECONDS", 2, minimum=1)
+VEHICLE_WS_MAX_MESSAGE_BYTES = env_int("VEHICLE_WS_MAX_MESSAGE_BYTES", 4096, minimum=1)
 
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_URLS_REGEX = r"^/api/.*$"
@@ -128,7 +132,7 @@ REST_FRAMEWORK = {
 }
 SPECTACULAR_SETTINGS = {
     "TITLE": "SmartTransit BD API",
-    "DESCRIPTION": "Django service health and API foundation. No transport endpoints yet.",
+    "DESCRIPTION": "SmartTransit BD service health and authenticated hardware GPS ingestion.",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],
@@ -166,3 +170,7 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": os.getenv("DJANGO_LOG_LEVEL", "INFO")},
 }
+
+# Browser tile requests use normal HTTP caching and visible provider attribution.
+MAP_TILE_URL = os.getenv("MAP_TILE_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
+MAP_TILE_ATTRIBUTION = os.getenv("MAP_TILE_ATTRIBUTION", '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors')

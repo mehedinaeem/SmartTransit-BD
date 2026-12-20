@@ -1,0 +1,6 @@
+<section class="error-state" role="alert">
+  <span class="error-state-icon">{% include "partials/icon.html" with name="warning" %}</span>
+  <h3>{{ title|default:"Something went wrong" }}</h3>
+  <p>{{ description|default:"Please try again in a moment." }}</p>
+  {% if retry_url %}<a class="btn btn-outline-secondary" href="{{ retry_url }}" hx-get="{{ retry_url }}" hx-target="#nearby-bus-results" hx-indicator="#nearby-bus-loading">Try again</a>{% endif %}
+</section>

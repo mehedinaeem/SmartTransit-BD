@@ -1,0 +1,49 @@
+{% extends "base/passenger_base.html" %}
+{% load static %}
+{% block title %}Live tracking · SmartTransit BD{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+<link rel="stylesheet" href="{% static 'css/live.css' %}">
+{% endblock %}
+{% block content %}
+<section class="live-page" id="live-tracking" data-snapshot-url="{% url 'dashboard:passenger-live-snapshot' %}">
+  <header class="live-heading"><div><p class="live-eyebrow">YOUR JOURNEY, IN VIEW</p><h1>Live tracking</h1></div><span id="connection-status" class="stream-status" role="status">Connecting</span></header>
+  <div class="live-layout">
+    <div class="live-map-wrap">
+      <div id="vehicle-map" role="region" aria-label="Live buses, stops and your location"></div>
+      <div class="map-actions" aria-label="Map controls">
+        <button type="button" id="recenter-map" class="map-button">My location</button>
+        <button type="button" id="follow-bus" class="map-button" aria-pressed="false" disabled>Follow bus</button>
+        <button type="button" id="fit-buses" class="map-button">Show buses</button>
+      </div>
+      <p id="map-notice" class="map-notice" role="status">Select a bus to see its journey.</p>
+    </div>
+    <aside class="live-panel" aria-label="Bus details">
+      <label class="form-label" for="bus-select">Choose your bus</label>
+      <select id="bus-select" class="form-select"><option value="">Select a bus</option></select>
+      <div id="bus-empty" class="live-empty"><h2>Your bus, at a glance</h2><p>Select a bus on the map or from the list to see its latest position.</p></div>
+      <section id="selected-bus" hidden>
+        <div class="selected-title"><h2 id="bus-code"></h2><span id="gps-status" class="gps-status" aria-label="GPS status">No GPS</span></div>
+        <p id="bus-route" class="selected-route"></p>
+        <dl class="journey-metrics">
+          <div><dt>Speed</dt><dd id="bus-speed">—</dd></div>
+          <div><dt>Available Seats</dt><dd id="bus-seats">Unavailable</dd></div>
+          <div><dt>Next Stop</dt><dd id="bus-next-stop">Unavailable</dd></div>
+          <div><dt>Last Updated</dt><dd id="bus-updated">No position yet</dd></div>
+        </dl>
+        <div class="destination-line"><span>Destination</span><strong id="bus-destination">Not assigned</strong></div>
+        <h3 class="stops-heading">Route stops</h3><ol id="route-stops" class="route-stops"></ol>
+        <p class="tracking-help">Dashed lines connect ordered stops; they are not road directions. Seat availability and next-stop progress are not connected yet.</p>
+      </section>
+      <p id="location-status" class="tracking-help" role="status">Use “My location” to show your position. It stays in your browser.</p>
+      <p class="tracking-help">GPS age is measured from the hardware timestamp. A connected stream can still contain stale GPS.</p>
+    </aside>
+  </div>
+  <noscript><p class="alert alert-warning">Enable JavaScript to load the live map and vehicle updates.</p></noscript>
+</section>
+{{ tracking_data|json_script:"tracking-data" }}
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>
+<script src="{% static 'js/live.js' %}" defer></script>
+{% endblock %}

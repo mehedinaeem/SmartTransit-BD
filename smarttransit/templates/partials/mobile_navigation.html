@@ -1,0 +1,5 @@
+{% if passenger_navigation %}
+<nav class="mobile-navigation d-md-none" aria-label="Passenger mobile navigation">
+  {% include "partials/navigation_links.html" with nav_items=passenger_navigation %}
+</nav>
+{% endif %}

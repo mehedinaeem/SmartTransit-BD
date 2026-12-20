@@ -10,6 +10,6 @@ class DeviceAdmin(admin.ModelAdmin):
     search_fields = ("device_identifier", "vehicle__vehicle_code")
     autocomplete_fields = ("vehicle",)
     list_select_related = ("vehicle",)
-    readonly_fields = ("last_seen", "created_at")
-    fields = ("vehicle", "device_type", "device_identifier", "active", "last_seen", "created_at")
+    readonly_fields = ("key_id", "last_seen", "created_at")
+    fields = ("vehicle", "device_type", "device_identifier", "key_id", "active", "last_seen", "created_at")
     # Key hashes and raw keys are deliberately absent from administration pages.

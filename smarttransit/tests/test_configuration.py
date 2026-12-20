@@ -32,7 +32,7 @@ class InfrastructureTests(SimpleTestCase):
         operation = schema["paths"]["/api/health/"]["get"]
         self.assertEqual(operation["operationId"], "health_read")
         self.assertIn("200", operation["responses"])
-        self.assertNotIn("/api/v1/vehicles/location/", schema["paths"])
+        self.assertIn("/api/v1/vehicles/location/", schema["paths"])
 
     def test_swagger_uses_local_assets_and_schema_url(self):
         response = self.client.get("/api/docs/")

@@ -74,6 +74,10 @@ class VehicleLocation(models.Model):
     vehicle = models.ForeignKey(
         Vehicle, on_delete=models.PROTECT, related_name="locations", db_index=False,
     )
+    device = models.ForeignKey(
+        "devices.Device", on_delete=models.PROTECT, related_name="vehicle_locations",
+        null=True, blank=True, editable=False,
+    )
     location = PointField(
         srid=4326, geography=True, spatial_index=True, validators=[validate_wgs84_point],
     )
@@ -112,6 +116,10 @@ class VehicleLocation(models.Model):
             ),
         ]
         constraints = [
+            models.UniqueConstraint(
+                fields=["device", "gps_timestamp"], condition=models.Q(device__isnull=False),
+                name="gps_device_capture_unique",
+            ),
             models.CheckConstraint(
                 condition=models.Q(speed_kmh__gte=0, speed_kmh__lte=Decimal("9999.99")),
                 name="gps_speed_valid",

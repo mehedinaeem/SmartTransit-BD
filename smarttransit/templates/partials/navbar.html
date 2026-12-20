@@ -1,0 +1,40 @@
+{% url 'accounts:login' as login_url %}
+<header class="app-navbar">
+  <div class="navbar-inner">
+    <div class="navbar-brand-group">
+      {% if shell == "operator" %}
+      <button class="icon-button d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#operator-sidebar" aria-controls="operator-sidebar" aria-expanded="false" aria-label="Open navigation">
+        {% include "partials/icon.html" with name="menu" %}
+      </button>
+      {% endif %}
+      <a class="app-brand" href="{{ brand_url|default:login_url }}" aria-label="SmartTransit BD">
+        <span class="brand-mark">{% include "partials/icon.html" with name="bus" %}</span>
+        <span>SmartTransit <span class="brand-country">BD</span></span>
+      </a>
+      {% if shell == "operator" %}<span class="workspace-label d-none d-md-inline">Operations</span>{% endif %}
+    </div>
+    {% if shell == "passenger" and passenger_navigation %}
+    <nav class="desktop-passenger-nav d-none d-md-flex" aria-label="Passenger navigation">
+      {% include "partials/navigation_links.html" with nav_items=passenger_navigation %}
+    </nav>
+    {% endif %}
+    <div class="navbar-actions">
+      {% if request.user.is_authenticated %}
+      <div class="dropdown">
+        <button class="account-menu-button" id="account-menu-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+          {% include "partials/icon.html" with name="user" %}
+          <span class="account-name d-none d-sm-inline">{{ request.user.name }}</span>
+          <span class="d-none d-sm-inline">{% include "partials/icon.html" with name="chevron-down" %}</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="account-menu-button">
+          <li><a class="dropdown-item" href="{% url 'accounts:profile' %}">Your profile</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="dropdown-item" type="submit">Sign out</button></form></li>
+        </ul>
+      </div>
+      {% else %}
+      <a class="btn btn-primary" href="{{ login_url }}">Sign in</a>
+      {% endif %}
+    </div>
+  </div>
+</header>

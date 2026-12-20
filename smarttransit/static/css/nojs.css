@@ -1,0 +1,9 @@
+/* Keep navigation, account links, and messages usable without enhancements. */
+.operator-frame { display: block; }
+.operator-sidebar { position: static !important; width: auto !important; max-width: none; height: auto !important; visibility: visible !important; transform: none !important; }
+.operator-sidebar .offcanvas-header { display: none; }
+.operator-sidebar .offcanvas-body { height: auto; overflow: visible; }
+.sidebar-footer { padding-top: 1rem; }
+[data-bs-toggle="offcanvas"], .account-menu-button, .app-alert .icon-button { display: none !important; }
+.navbar-actions .dropdown-menu { position: static; display: block; min-width: 0; margin: 0; border: 0; box-shadow: none; }
+.navbar-actions .dropdown-divider { display: none; }

@@ -17,7 +17,7 @@ Emails are stripped and lowercased as an application policy. Login lookup is cas
 | `/app/profile/` | Read-only session-protected profile of the current user |
 | `/admin/` | Django Admin, restricted to active ADMIN users |
 
-All active roles may view their own profile. The page never accepts a target user ID, does not expose password hashes, and is marked non-cacheable. No profile-editing or role-update endpoint is exposed to passengers. Anonymous requests redirect to login; forbidden authenticated requests receive 403. Login redirects use Django's allowed-host checks. Normal browser pages do not use JWT.
+Successful login defaults to `/app/`; a safe explicit `next` destination remains supported. All active roles may view their own profile. The page never accepts a target user ID, does not expose password hashes, and is marked non-cacheable. No profile-editing or role-update endpoint is exposed to passengers. Anonymous requests redirect to login; forbidden authenticated requests receive 403. Login redirects use Django's allowed-host checks. Normal browser pages do not use JWT.
 
 ## Role policy
 

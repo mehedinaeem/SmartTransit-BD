@@ -1,0 +1,23 @@
+<aside class="operator-sidebar offcanvas-lg offcanvas-start" id="operator-sidebar" tabindex="-1" aria-labelledby="operator-sidebar-title">
+  <div class="offcanvas-header">
+    <h2 class="offcanvas-title" id="operator-sidebar-title">Operations</h2>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#operator-sidebar" aria-label="Close navigation"></button>
+  </div>
+  <div class="offcanvas-body">
+    <nav class="sidebar-navigation" aria-label="Operator navigation">
+      <span class="navigation-caption">Workspace</span>
+      {% include "partials/navigation_links.html" with nav_items=operator_navigation %}
+      {% if operator_management_navigation %}
+      <div class="navigation-group" x-data="navigationGroup">
+        <button class="navigation-group-toggle" type="button" @click="toggle" :aria-expanded="expanded" aria-expanded="true" aria-controls="management-navigation">
+          <span>Administration</span>{% include "partials/icon.html" with name="chevron-down" %}
+        </button>
+        <div id="management-navigation" x-show="expanded">
+          {% include "partials/navigation_links.html" with nav_items=operator_management_navigation %}
+        </div>
+      </div>
+      {% endif %}
+    </nav>
+    <div class="sidebar-footer">SmartTransit BD<span>Transport operations</span></div>
+  </div>
+</aside>

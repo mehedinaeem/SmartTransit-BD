@@ -4,7 +4,7 @@ A Django-only intelligent public transport platform for Bangladesh, integrating 
 
 ## Current scope
 
-This is a new project foundation, written from scratch. It includes environment-specific settings, eleven domain apps, a custom email-based User model, session login/logout, a read-only profile, role permissions, Django Admin, and infrastructure configuration. Vehicle, Seat, Device, Route, Stop, Trip, and VehicleLocation models are implemented with constraints and Admin support; booking, occupancy, reporting, and other workflows remain future work. It includes infrastructure-only health, OpenAPI schema, and Swagger documentation endpoints. It does not implement booking/tracking workflows, transport APIs, WebSocket consumers, hardware firmware, inference, or background tasks.
+This is a new project foundation, written from scratch. It includes environment-specific settings, eleven domain apps, a custom email-based User model, session login/logout, a read-only profile, role permissions, Django Admin, and infrastructure configuration. Vehicle, Seat, Device, Route, Stop, Trip, and VehicleLocation models are implemented with constraints and Admin support; booking, occupancy, reporting, and other workflows remain future work. It includes infrastructure-only health, OpenAPI schema, and Swagger documentation endpoints. The session-protected passenger home at `/app/` now renders a searchable demo bus list, quick actions, and five-item mobile navigation. The real hardware GPS ingestion endpoint is implemented at `POST /api/v1/vehicles/location/`. Session-authenticated vehicle broadcasts are available at `/ws/vehicles/`. The passenger [live tracking page](docs/LIVE_TRACKING.md) at `/app/live/` displays real GPS, route stops, and destination with smooth WebSocket marker updates. Booking workflows, hardware firmware, inference, and background tasks remain future work.
 
 There is no separate frontend or backend application and no Node.js, npm, or JavaScript build step.
 
@@ -15,7 +15,7 @@ There is no separate frontend or backend application and no Node.js, npm, or Jav
 - GeoDjango with PostgreSQL/PostGIS; psycopg database driver.
 - Django Channels with Daphne and a Redis channel layer.
 - Celery with Redis as its broker; no tasks or periodic schedules yet.
-- Planned browser UI: Bootstrap 5, custom CSS, HTMX, Alpine.js, vanilla JavaScript, Leaflet/OpenStreetMap, and Chart.js. Browser libraries will be pinned and vendored locally when the UI stage begins; no placeholder CDN dependencies are loaded now.
+- Browser UI foundation: Django Templates, locally vendored Bootstrap 5, HTMX and Alpine.js, with custom CSS and vanilla JavaScript. Passenger/operator layouts and reusable feedback/navigation partials are available. Leaflet/OpenStreetMap and Chart.js remain planned for their feature stages.
 - Hardware target: ESP32, A7670E 4G, and GNSS/GPS.
 - Vision target: Raspberry Pi, camera, and a YOLO-based seat occupancy model.
 
@@ -54,7 +54,7 @@ smarttransit/
 └── .env.example
 ```
 
-The accounts, vehicles, devices, routes, and trips apps contain models and initial migrations. Other domain apps retain their placeholders. `/accounts/login/`, `/accounts/logout/`, `/app/profile/`, `/admin/`, `/api/health/`, `/api/schema/`, and `/api/docs/` are mounted. The root and business URLs deliberately return 404.
+The accounts, vehicles, devices, routes, and trips apps contain models and initial migrations. Other domain apps retain their placeholders. `/accounts/login/`, `/accounts/logout/`, `/app/`, `/app/profile/`, `/admin/`, `/api/health/`, `/api/schema/`, `/api/docs/`, and `/api/v1/vehicles/location/` are mounted. The root and other unimplemented transport URLs deliberately return 404.
 
 ## Local setup
 
@@ -77,7 +77,7 @@ cp .env.example .env
 python -c 'import secrets; print(secrets.token_urlsafe(64))'
 python manage.py check
 # Database-free checks; account and transport persistence tests need PostGIS:
-python manage.py test tests.test_foundation tests.test_configuration tests.test_model_validation tests.test_gps_validation
+python manage.py test tests.test_passenger_home tests.test_ui_foundation tests.test_foundation tests.test_configuration tests.test_model_validation tests.test_gps_validation
 ```
 
 Set `DJANGO_SECRET_KEY` in `.env` before running any Django command; a blank or missing secret is rejected. Set `POSTGRES_PASSWORD` before running any Django command or starting Compose; for an existing database it must match its actual password. `DJANGO_DEBUG` is parsed as a boolean, so `False` disables development debug mode. `python-dotenv` loads this directory's `.env` without overriding existing process environment values. Do not commit `.env`.
@@ -99,7 +99,7 @@ PostgreSQL/PostGIS is published on loopback port 5432 and Redis on loopback port
 
 See [DATABASE.md](docs/DATABASE.md) for environment setup, health checks, persistence, troubleshooting, and spatial query conventions. No manual Python geographic distance calculations are used.
 
-`AUTH_USER_MODEL` points to `accounts.User`. Initial migrations are committed for accounts, vehicles/seats, devices, routes/stops, and trips; the second vehicles migration adds GPS history. After starting PostgreSQL/PostGIS, apply migrations and create the first administrator:
+`AUTH_USER_MODEL` points to `accounts.User`. Initial migrations are committed for accounts, vehicles/seats, devices, routes/stops, and trips; the second vehicles migration adds GPS history. Later migrations add public device-key selectors and source-device GPS deduplication. After starting PostgreSQL/PostGIS, apply migrations and create the first administrator:
 
 ```bash
 python manage.py migrate
@@ -123,19 +123,30 @@ In development, Django serves media under `/media/` only when `DJANGO_DEBUG=True
 
 Validate the API schema with `python manage.py spectacular --validate --fail-on-warn`.
 
+## Hardware GPS ingestion
+
+`POST /api/v1/vehicles/location/` uses `X-Device-Key: <public-device-key-UUID>.<secret>`, independent of browser sessions. Register an active GPS_TRACKER Device and Vehicle in Admin, then run `python manage.py rotate_device_key DEVICE_IDENTIFIER` to provision a credential explicitly. The raw secret is printed once and is never seeded or stored in plaintext.
+
+The endpoint validates coordinates, measurements, capture time/fix, current vehicle assignment, stale/new data, and retries. PostGIS persistence and Device.last_seen updates share a transaction. New records return 201; identical retries return 200; conflicting duplicates return 409. See [GPS_INGESTION.md](docs/GPS_INGESTION.md) for firmware payloads, key setup, status codes, migrations, and testing. New committed samples are broadcast over Redis to `/ws/vehicles/`; exact retries emit no event. See [REALTIME.md](docs/REALTIME.md) for the protocol and delivery limits.
+
+## Template UI foundation
+
+Shared templates live in `templates/base/`, reusable partials in `templates/partials/`, and authored assets in `static/css/app.css` and `static/js/app.js`. See [UI.md](docs/UI.md) for blocks, partial inputs, navigation, browser APIs, accessibility, local assets, and validation. The passenger home builds on this foundation at `/app/`; see [PASSENGER_HOME.md](docs/PASSENGER_HOME.md) for the demo provider, search, availability notices, and empty/loading/error handling. The [live tracking page](docs/LIVE_TRACKING.md) is available at `/app/live/`. Route browsing, booking, and ticket pages remain future work.
+
 ## Runtime entry points
 
 After database provisioning and applying the initial account migration:
 
 ```bash
 python manage.py runserver
+# Open /app/ (sign-in required); the root URL has no landing page.
 # ASGI alternative:
 daphne -b 127.0.0.1 -p 8000 config.asgi:application
 # Worker wiring (no application tasks exist yet):
 celery -A config worker --loglevel=info
 ```
 
-HTTP runs through Django. ASGI also includes origin validation and session-auth middleware around an empty WebSocket router. No live streams are exposed yet. Celery result storage is disabled because there are no task-result requirements.
+HTTP runs through Django. ASGI exposes `/ws/vehicles/` behind origin validation and session authentication, using Redis for cross-process fanout. Celery result storage is disabled because there are no task-result requirements.
 
 ## Production configuration
 
@@ -158,3 +169,7 @@ Run `python manage.py check --deploy --settings=config.settings.production` with
 9. Hardware/field integration, operational hardening, and deployment.
 
 See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for boundaries and validation gates. No sample passengers, vehicles, telemetry, or production metrics are created.
+
+## Development GPS simulator
+
+Use the Python-only [GPS device simulator](docs/GPS_SIMULATOR.md) to send synthetic packets about every three seconds and exercise the live map. Development/demo use only; provision a dedicated demo vehicle and GPS device.

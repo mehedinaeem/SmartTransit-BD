@@ -2,12 +2,6 @@
 {% block title %}Your profile | SmartTransit BD{% endblock %}
 {% block content %}
 <div class="account-shell">
-  <header class="account-header">
-    <span class="wordmark">SmartTransit BD</span>
-    <form action="{% url 'accounts:logout' %}" method="post">
-      {% csrf_token %}<button class="button button-secondary" type="submit">Sign out</button>
-    </form>
-  </header>
   <section class="account-panel" aria-labelledby="profile-title">
     <h1 id="profile-title">Your profile</h1>
     <p class="muted">Your SmartTransit BD account information.</p>

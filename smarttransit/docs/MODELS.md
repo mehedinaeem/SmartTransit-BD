@@ -6,11 +6,11 @@
 | --- | --- | --- |
 | `Vehicle` | `vehicles` | UUID primary key, vehicle code, registration number, capacity, status, active flag, creation/update timestamps |
 | `Seat` | `vehicles` | Vehicle, seat code, one-based row/column, manual blocked flag |
-| `Device` | `devices` | Vehicle, type, unique identifier, key hash, active flag, nullable last-seen time, creation timestamp |
+| `Device` | `devices` | Vehicle, type, unique identifier, public key UUID, secret hash, active flag, nullable last-seen time, creation timestamp |
 | `Route` | `routes` | Name, origin/destination labels, active flag |
 | `Stop` | `routes` | Route, name, WGS84 geography point, one-based sequence |
 | `Trip` | `trips` | Vehicle, route, departure, expected/actual arrival, status |
-| `VehicleLocation` | `vehicles` | UUID, Vehicle, geography point, GNSS measurements, capture time and server receipt time |
+| `VehicleLocation` | `vehicles` | UUID, Vehicle, optional legacy/source Device, geography point, GNSS measurements, capture time and server receipt time |
 
 Vehicle and VehicleLocation use UUID primary keys; other models use Django's default BigAutoField primary key. Vehicle UUIDs are generated independently with `uuid.uuid4`; human-facing codes such as `BUS-06` are separate identifiers. Seat describes a physical position in a vehicle, not a booking or trip-specific reservation.
 
@@ -53,11 +53,11 @@ device.save(update_fields=["device_key_hash"])
 # Do not print, log, commit, or persist raw_key in an application record.
 ```
 
-`set_key()` requires at least 32 non-padding characters and changes the in-memory hash; saving is explicit. `check_key()` verifies against that hash and refuses inactive devices. Rotation replaces the hash so the previous key no longer works. Lookup must use a device identifier before verification; salted key hashes are not raw-token lookup indexes. No device authentication API, key-delivery channel, or public provisioning endpoint is implemented yet.
+`set_key()` requires 32 to 256 non-padding characters and changes the in-memory hash; saving is explicit. `check_key()` verifies against that hash and refuses inactive devices. The hardware API uses an indexed public `key_id` UUID followed by a dot and the secret. `rotate_device_key` provisions a new secret without changing activation/assignment. Existing hashes survive the key-ID backfill migration. See [GPS_INGESTION.md](GPS_INGESTION.md). There is no public provisioning endpoint or automated key-delivery channel.
 
 ## Relationships and deletion
 
-Seats, devices, and trips protect their referenced vehicle from deletion. Trips protect their route. Stops belong to a route and cascade when an unused route is deleted; a route referenced by trips remains protected. Use active/status flags to disable assets instead of deleting operational history.
+Seats, devices, trips, and location history protect their referenced vehicle from deletion. Sourced GPS history also protects its source Device. Trips protect their route. Stops belong to a route and cascade when an unused route is deleted; a route referenced by trips remains protected. Use active/status flags to disable assets instead of deleting operational history.
 
 ## Administration
 
@@ -65,7 +65,7 @@ All seven transport models are registered in Django Admin. VehicleLocation histo
 
 ## Deliberately deferred rules
 
-The exact-departure uniqueness constraint does not prevent overlapping trip time windows. Dispatch scheduling will need a separately designed concurrency-safe overlap policy. Seat count versus capacity is a cross-record rule and will need transactional seat-layout management. There are no route/operator assignment relationships yet; operator scope helpers continue to deny route/trip management without trusted scope grants. Booking locks, live telemetry ingestion/broadcasting, occupancy reconciliation, and status-transition workflows are not implemented by these models. GPS history and latest-position/freshness/device-last-seen services are documented in [GPS.md](GPS.md).
+The exact-departure uniqueness constraint does not prevent overlapping trip time windows. Dispatch scheduling will need a separately designed concurrency-safe overlap policy. Seat count versus capacity is a cross-record rule and will need transactional seat-layout management. There are no route/operator assignment relationships yet; operator scope helpers continue to deny route/trip management without trusted scope grants. Hardware GPS ingestion is now implemented through a transactionally validated service. Live broadcasting is documented in [REALTIME.md](REALTIME.md). Booking locks, occupancy reconciliation, and status-transition workflows remain future work. GPS history and latest-position/freshness/device-last-seen services are documented in [GPS.md](GPS.md).
 
 ## Migrations and tests
 

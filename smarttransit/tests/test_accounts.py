@@ -182,7 +182,7 @@ class AccountTests(TestCase):
             "username": "PASSENGER@EXAMPLE.COM", "password": PASSWORD,
             "next": "https://untrusted.example/",
         })
-        self.assertRedirects(response, reverse("accounts:profile"))
+        self.assertRedirects(response, reverse("dashboard:passenger-home"))
         self.assertIn("_auth_user_id", self.client.session)
         self.assertEqual(self.client.get(reverse("accounts:logout")).status_code, 405)
         self.client.post(reverse("accounts:logout"))

@@ -1,4 +1,6 @@
 """Provisioned hardware identity, separate from human user authentication."""
+import uuid
+
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -16,6 +18,7 @@ class Device(models.Model):
     vehicle = models.ForeignKey("vehicles.Vehicle", on_delete=models.PROTECT, related_name="devices")
     device_type = models.CharField(max_length=16, choices=DeviceType.choices)
     device_identifier = models.CharField(max_length=128, unique=True)
+    key_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     device_key_hash = models.CharField(max_length=128, editable=False, default=unusable_device_key)
     active = models.BooleanField(default=True)
     last_seen = models.DateTimeField(null=True, blank=True, db_index=True)
@@ -31,8 +34,8 @@ class Device(models.Model):
 
     def set_key(self, raw_key):
         """Hash a provisioned key in memory; callers must explicitly save it."""
-        if not isinstance(raw_key, str) or len(raw_key.strip()) < 32:
-            raise ValidationError("Use a securely generated device key of at least 32 characters.")
+        if not isinstance(raw_key, str) or not 32 <= len(raw_key.strip()) <= 256:
+            raise ValidationError("Use a securely generated device key of 32 to 256 characters.")
         self.device_key_hash = make_password(raw_key)
 
     def check_key(self, raw_key):

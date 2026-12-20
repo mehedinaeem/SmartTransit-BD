@@ -34,7 +34,7 @@ class VehicleLocationAdmin(admin.ModelAdmin):
     list_select_related = ("vehicle",)
     date_hierarchy = "gps_timestamp"
     readonly_fields = (
-        "id", "vehicle", "location", "speed_kmh", "heading", "satellites", "hdop",
+        "id", "vehicle", "device", "location", "speed_kmh", "heading", "satellites", "hdop",
         "gps_fix", "gps_timestamp", "received_at",
     )
 

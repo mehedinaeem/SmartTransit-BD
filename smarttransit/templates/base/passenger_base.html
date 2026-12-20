@@ -1,0 +1,11 @@
+{% extends "base/base.html" %}
+{% block body_class %}passenger-shell{% endblock %}
+{% block layout %}
+  {% include "partials/navbar.html" with shell="passenger" %}
+  <main id="main-content" class="passenger-main app-content" tabindex="-1">
+    {% include "partials/alerts.html" %}
+    {% block page_header %}{% endblock %}
+    {% block content %}{% endblock %}
+  </main>
+  {% include "partials/mobile_navigation.html" %}
+{% endblock %}

@@ -1,3 +1,7 @@
-"""Reserved for future app URLs; not mounted yet."""
+from django.urls import path
 
-urlpatterns = []
+from .api.views import VehicleLocationIngestionView
+
+app_name = "vehicles"
+
+urlpatterns = [path("location/", VehicleLocationIngestionView.as_view(), name="location-ingest")]

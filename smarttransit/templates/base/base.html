@@ -4,14 +4,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081A2C">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true,"historyCacheSize":0}'>
   <title>{% block title %}SmartTransit BD{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <noscript><link rel="stylesheet" href="{% static 'css/nojs.css' %}"></noscript>
   {% block extra_css %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}" hx-history="false">
   <a class="skip-link" href="#main-content">Skip to content</a>
-  <main id="main-content">{% block content %}{% endblock %}</main>
-  <script src="{% static 'js/site.js' %}" defer></script>
+  {% block layout %}
+  <main id="main-content" class="standalone-main" tabindex="-1">
+    {% include "partials/alerts.html" %}
+    {% block content %}{% endblock %}
+  </main>
+  {% endblock %}
+  {% include "partials/toast.html" %}
+  {% include "partials/modal.html" %}
+  <div id="app-request-indicator" class="request-indicator" role="status" hidden>
+    <span class="loading-spinner" aria-hidden="true"></span>
+    <span>Loading…</span>
+  </div>
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}" defer></script>
+  <script src="{% static 'vendor/htmx/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/app.js' %}" defer></script>
+  <script src="{% static 'vendor/alpine/alpine.min.js' %}" defer></script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -1,0 +1,42 @@
+{% extends "base/passenger_base.html" %}
+{% block title %}Find your bus | SmartTransit BD{% endblock %}
+{% block content %}
+<div class="passenger-home">
+  <header class="home-intro">
+    <p class="home-greeting">{{ greeting }}</p>
+    <h1>{{ user.name }}</h1>
+  </header>
+
+  <form class="destination-search" role="search" method="get" action="{{ home_url }}"
+        hx-get="{{ home_url }}" hx-target="#nearby-bus-results" hx-swap="innerHTML"
+        hx-trigger="submit, input changed delay:350ms from:#destination-search, search from:#destination-search"
+        hx-push-url="true" hx-indicator="#nearby-bus-loading">
+    <label class="visually-hidden" for="destination-search">{{ search_form.q.label }}</label>
+    {% include "partials/icon.html" with name="search" %}
+    {{ search_form.q }}
+    <button class="destination-submit" type="submit" aria-label="Search destinations">{% include "partials/icon.html" with name="arrow-right" %}</button>
+  </form>
+
+  <nav class="quick-actions" aria-label="Quick actions">
+    {% for action in quick_actions %}
+    <button class="quick-action" type="button" data-feature-notice data-notice-title="{{ action.notice_title }}" data-notice-message="{{ action.notice_message }}">
+      <span class="quick-action-icon">{% include "partials/icon.html" with name=action.icon %}</span>
+      <span>{{ action.label }}</span>
+    </button>
+    {% endfor %}
+  </nav>
+
+  <section class="nearby-section" aria-labelledby="nearby-title">
+    <div class="nearby-section-heading">
+      <div><p class="section-eyebrow">Your next ride</p><h2 id="nearby-title">Nearby Buses</h2></div>
+      <span class="nearby-section-icon">{% include "partials/icon.html" with name="pin" %}</span>
+    </div>
+    <div id="nearby-bus-loading" class="nearby-loading htmx-indicator">
+      {% include "partials/loading_state.html" with label="Finding buses…" %}
+    </div>
+    <div id="nearby-bus-results" aria-live="polite" aria-atomic="false">
+      {% include "passenger/partials/nearby_buses.html" %}
+    </div>
+  </section>
+</div>
+{% endblock %}

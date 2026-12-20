@@ -1,4 +1,4 @@
-"""GPS reads and freshness policy. No ingestion API or background jobs yet."""
+"""GPS reads and freshness policy; transactional packet writes live in ingestion.py."""
 from datetime import datetime, timedelta
 
 from django.conf import settings
