@@ -12,8 +12,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 from rest_framework.exceptions import APIException
 
-from apps.accounts.permissions import Capability
-from apps.dashboard.access import display_user_info, frontend_view, is_preview_enabled
+from apps.accounts.permissions import Capability, capability_required
+from apps.dashboard.access import display_user_info, is_preview_enabled
 from apps.dashboard.demo_data import get_demo_bus, get_demo_fleet
 from apps.trips.models import Trip
 from apps.trips.services import get_trip_seat_states
@@ -118,15 +118,14 @@ def _demo_booking_view(request):
 
 @never_cache
 @require_http_methods(["GET", "HEAD", "POST"])
-@frontend_view(Capability.BOOK_SEATS)
+@capability_required(Capability.BOOK_SEATS)
 def booking_page(request):
     flows = request.session.get("booking_flows", {})
     flow_id = request.POST.get("flow") if request.method == "POST" else request.GET.get("flow")
 
-    # If DB has no active trips (or user clicked directly into demo booking), show the complete visual booking page.
+    # If DB has no active trips yet, let signed-in users complete checkout with the demo trip/seat.
     if not flow_id and (request.POST.get("demo_booking") == "1" or not Trip.objects.exists()):
-        if is_preview_enabled() or not request.GET.get("trip_id"):
-            return _demo_booking_view(request)
+        return _demo_booking_view(request)
 
     if not flow_id:
         if request.method == "POST":

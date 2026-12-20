@@ -1,0 +1,36 @@
+{% extends "base/base.html" %}
+{% block title %}Create account | SmartTransit BD{% endblock %}
+{% block content %}
+<div class="account-shell">
+  <header class="account-header">
+    <a class="app-brand" href="{% url 'dashboard:passenger-home' %}">
+      <span class="brand-mark">{% include "partials/icon.html" with name="bus" %}</span>
+      <span>SmartTransit <span class="brand-country">BD</span></span>
+    </a>
+    <a class="section-link" href="{% url 'dashboard:passenger-home' %}">Back to app</a>
+  </header>
+  <section class="account-panel" aria-labelledby="register-title">
+    <h1 id="register-title">Create passenger account</h1>
+    <p class="muted mb-3" style="font-size: 0.875rem;">
+      {% if next and '/booking/' in next %}Create a free account to confirm your seat booking.{% else %}Sign up to book seats and save your digital tickets.{% endif %}
+    </p>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+      <div class="form-field">
+        {{ field.label_tag }}
+        {{ field }}
+        {{ field.errors }}
+      </div>
+      {% endfor %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button class="btn btn-primary w-100 mt-2" type="submit">Create account</button>
+    </form>
+    <p class="muted text-center mt-3 mb-0" style="font-size: 0.84375rem;">
+      Already have an account?
+      <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="fw-semibold text-decoration-none">Sign in</a>
+    </p>
+  </section>
+</div>
+{% endblock %}

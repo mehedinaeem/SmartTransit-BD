@@ -110,3 +110,41 @@ class EnvironmentTests(SimpleTestCase):
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("DJANGO_SECRET_KEY", result.stderr)
+
+    def test_validate_render_env_reports_missing_names_without_leaking_values(self):
+        script = settings.BASE_DIR / "scripts" / "validate_render_env.py"
+        # Missing DJANGO_SECRET_KEY when SECRET_KEY was mistakenly used instead
+        leaked_secret = "DO_NOT_EVER_PRINT_THIS_SECRET_VALUE_987654321"
+        bad_env = {
+            "PATH": os.environ.get("PATH", ""),
+            "RENDER": "true",
+            "SECRET_KEY": leaked_secret,
+        }
+        failed = subprocess.run(
+            [sys.executable, str(script)], cwd=settings.BASE_DIR,
+            env=bad_env, capture_output=True, text=True, timeout=15,
+        )
+        self.assertEqual(failed.returncode, 1)
+        combined = failed.stdout + failed.stderr
+        self.assertIn("DJANGO_SECRET_KEY", combined)
+        self.assertIn("DATABASE_URL", combined)
+        self.assertIn("DJANGO_ALLOWED_HOSTS", combined)
+        self.assertNotIn(leaked_secret, combined)
+
+        # Valid Render environment with temporary test secret key
+        good_secret = secrets.token_urlsafe(48)
+        good_env = {
+            "PATH": os.environ.get("PATH", ""),
+            "RENDER": "true",
+            "RENDER_EXTERNAL_HOSTNAME": "smarttransit-bd.onrender.com",
+            "DJANGO_SETTINGS_MODULE": "config.settings.production",
+            "DJANGO_SECRET_KEY": good_secret,
+            "DATABASE_URL": "postgres://smarttransit:testpass@dpg-demo.singapore-postgres.render.com:5432/smarttransit",
+        }
+        passed = subprocess.run(
+            [sys.executable, str(script)], cwd=settings.BASE_DIR,
+            env=good_env, capture_output=True, text=True, timeout=15,
+        )
+        self.assertEqual(passed.returncode, 0, passed.stderr)
+        self.assertNotIn(good_secret, passed.stdout + passed.stderr)
+        self.assertNotIn("testpass", passed.stdout + passed.stderr)

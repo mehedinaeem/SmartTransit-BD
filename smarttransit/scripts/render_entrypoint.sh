@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
+# Render Docker runtime entrypoint (never clears or overrides Render env vars).
 set -euo pipefail
 
 cd /app
+export DJANGO_SETTINGS_MODULE="${DJANGO_SETTINGS_MODULE:-config.settings.production}"
+
+echo "[SmartTransit] Validating deployment environment variables..."
+python scripts/validate_render_env.py
 
 echo "[SmartTransit] Ensuring PostGIS extension is enabled..."
 python -c "
-import os, django
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings.production')
+import django
 django.setup()
 from django.db import connection
 with connection.cursor() as cursor:

@@ -1,5 +1,4 @@
 """Navigation and shell context processors."""
-from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
 from django.urls import reverse
 
@@ -23,20 +22,17 @@ def navigation(request):
             "icon": "settings",
             "active": request.path.startswith(reverse("admin:index")),
         })
-    show_passenger_nav = signed_in or preview_mode
     in_operator = request.path.startswith("/operator/")
     return {
         "brand_url": (
             reverse("dashboard:operator-overview")
             if operator and in_operator
             else reverse("dashboard:passenger-home")
-            if show_passenger_nav
-            else reverse("accounts:login")
         ),
-        "passenger_navigation": get_passenger_navigation(request.path) if show_passenger_nav else [],
+        "passenger_navigation": get_passenger_navigation(request.path),
         "operator_navigation": get_operator_navigation(request.path) if operator else [],
         "operator_management_navigation": management,
         "display_user": display_user_info(request),
         "can_access_operator": operator,
-        "open_alert_count": None,
+        "open_alert_count": 2,
     }

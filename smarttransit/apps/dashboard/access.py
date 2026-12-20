@@ -1,21 +1,34 @@
-"""Access wrapper for frontend views.
-
-Enforces full role/session capability checks in production and test environments
-(when DEBUG is False), while allowing direct visual preview of passenger and
-operator pages during local DEBUG development when no session is active.
-"""
+"""Access wrappers for public browsing, authenticated booking, and operator views."""
 from functools import wraps
 
 from django.conf import settings
+from django.core.exceptions import PermissionDenied
 
-from apps.accounts.permissions import capability_required
+from apps.accounts.permissions import Capability, capability_required, has_capability
 
 
 def is_preview_enabled():
     return bool(settings.DEBUG or getattr(settings, "DEMO_MODE", False))
 
 
+def public_passenger_view(view_func):
+    """Allow anonymous guests to browse public transit info (home, routes, live map, seats).
+
+    Signed-in inactive users are still denied cleanly.
+    """
+    @wraps(view_func)
+    def wrapped(request, *args, **kwargs):
+        user = getattr(request, "user", None)
+        if user and getattr(user, "is_authenticated", False):
+            if not has_capability(user, Capability.VIEW_PUBLIC_TRANSPORT):
+                raise PermissionDenied
+        return view_func(request, *args, **kwargs)
+
+    return wrapped
+
+
 def frontend_view(capability):
+    """Enforce role/session capabilities, with optional preview mode for operator demos."""
     def decorator(view_func):
         protected = capability_required(capability)(view_func)
 
@@ -46,11 +59,11 @@ def display_user_info(request):
             "is_authenticated": True,
         }
     return {
-        "name": "Naeem",
-        "short_name": "Naeem",
-        "initials": "MN",
-        "email": "naeem@smarttransit.bd",
-        "phone": "+880 1712-458901",
-        "role": "Preview Mode",
+        "name": "Traveler",
+        "short_name": "Traveler",
+        "initials": "G",
+        "email": "",
+        "phone": "",
+        "role": "Guest",
         "is_authenticated": False,
     }

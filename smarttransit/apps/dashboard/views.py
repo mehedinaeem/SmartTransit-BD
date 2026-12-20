@@ -9,6 +9,8 @@ from types import SimpleNamespace
 from uuid import UUID
 
 from django.conf import settings
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -17,7 +19,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
-from apps.accounts.permissions import Capability
+from apps.accounts.permissions import Capability, has_capability
 from apps.bookings.models import Booking
 from apps.devices.models import Device
 from apps.occupancy.presentation import build_seat_layout
@@ -26,7 +28,7 @@ from apps.trips.models import Trip
 from apps.trips.services import get_trip_seat_states
 from apps.vehicles.models import Vehicle
 
-from .access import display_user_info, frontend_view
+from .access import display_user_info, frontend_view, public_passenger_view
 from .demo_data import (
     COMMUNITY_CATEGORIES,
     ROUTE_STOPS,
@@ -60,7 +62,7 @@ def _greeting_for_now():
 
 @never_cache
 @require_safe
-@frontend_view(Capability.VIEW_PUBLIC_TRANSPORT)
+@public_passenger_view
 def passenger_home(request):
     form = DestinationSearchForm(request.GET)
     form.is_valid()
@@ -101,7 +103,7 @@ def passenger_home(request):
 
 @never_cache
 @require_safe
-@frontend_view(Capability.VIEW_PUBLIC_TRANSPORT)
+@public_passenger_view
 def passenger_live(request):
     from .tracking import get_tracking_snapshot
 
@@ -126,7 +128,7 @@ def passenger_live(request):
 
 @never_cache
 @require_safe
-@frontend_view(Capability.VIEW_PUBLIC_TRANSPORT)
+@public_passenger_view
 def passenger_live_snapshot(request):
     from .tracking import get_tracking_snapshot
 
@@ -138,7 +140,7 @@ def passenger_live_snapshot(request):
 
 @never_cache
 @require_safe
-@frontend_view(Capability.VIEW_PUBLIC_TRANSPORT)
+@public_passenger_view
 def passenger_routes(request):
     from .services import get_passenger_routes
 
@@ -223,7 +225,7 @@ def passenger_routes(request):
 
 @never_cache
 @require_safe
-@frontend_view(Capability.VIEW_PUBLIC_TRANSPORT)
+@public_passenger_view
 def passenger_bus(request, vehicle_id):
     from .services import get_bus_details
 
@@ -291,7 +293,7 @@ def passenger_bus(request, vehicle_id):
 
 @never_cache
 @require_safe
-@frontend_view(Capability.VIEW_PUBLIC_TRANSPORT)
+@public_passenger_view
 def passenger_trip_seats(request, trip_id):
     real_trip = (
         Trip.objects.select_related("vehicle", "route")
@@ -357,7 +359,7 @@ def passenger_trip_seats(request, trip_id):
 
 @never_cache
 @require_http_methods(["GET", "POST"])
-@frontend_view(Capability.VIEW_PUBLIC_TRANSPORT)
+@public_passenger_view
 def passenger_community(request):
     tab = request.GET.get("tab", "updates")
     category_filter = (request.GET.get("category") or "").strip()
@@ -366,6 +368,10 @@ def passenger_community(request):
     form_error = None
 
     if request.method == "POST":
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        if not has_capability(request.user, Capability.SUBMIT_REPORTS):
+            raise PermissionDenied
         tab = "report"
         category = (request.POST.get("category") or "").strip()
         route = (request.POST.get("route") or "").strip()

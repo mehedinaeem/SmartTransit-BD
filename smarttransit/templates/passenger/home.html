@@ -6,11 +6,15 @@
   <header class="home-header">
     <div>
       <p class="home-greeting">{{ greeting }}</p>
-      <h1>{{ passenger_name }}</h1>
+      <h1>{% if request.user.is_authenticated %}{{ passenger_name }}{% else %}SmartTransit BD{% endif %}</h1>
     </div>
+    {% if request.user.is_authenticated %}
     <a href="{% url 'accounts:profile' %}" class="text-decoration-none" aria-label="View profile">
       <span class="avatar-chip avatar-chip--lg">{{ passenger_initials }}</span>
     </a>
+    {% else %}
+    <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary btn-sm">Sign in</a>
+    {% endif %}
   </header>
 
   <form class="destination-search" id="nearby-search" role="search" method="get" action="{{ home_url }}">

@@ -64,7 +64,7 @@
         </div>
       </div>
       <button type="button" class="btn btn-primary" data-continue-booking disabled>
-        <span>Continue Booking</span>
+        <span>{% if request.user.is_authenticated %}Continue Booking{% else %}Sign in to Book{% endif %}</span>
         {% include "partials/icon.html" with name="arrow-right" %}
       </button>
     </div>

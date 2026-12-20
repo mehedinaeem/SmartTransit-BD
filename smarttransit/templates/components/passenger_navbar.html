@@ -39,9 +39,7 @@
         </ul>
       </div>
       {% else %}
-      <a class="account-menu-button" href="{% url 'accounts:profile' %}" aria-label="Passenger profile">
-        <span class="avatar-chip">{{ display_user.initials }}</span>
-      </a>
+      <a class="btn btn-primary btn-sm" href="{{ login_url }}">Sign in</a>
       {% endif %}
     </div>
   </div>
