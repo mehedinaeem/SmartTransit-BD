@@ -29,3 +29,6 @@ print('[SmartTransit] PostGIS extension verified.')
 
 echo "[SmartTransit] Applying database migrations..."
 python manage.py migrate --no-input
+
+echo "[SmartTransit] Checking initial admin bootstrap..."
+python manage.py ensure_admin
