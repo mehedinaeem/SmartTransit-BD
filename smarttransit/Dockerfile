@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# Built with Root Directory / dockerContext set to: smarttransit
 FROM python:3.11-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -19,12 +20,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # Install Python dependencies first for layer caching
-COPY smarttransit/requirements.txt /app/requirements.txt
+COPY requirements.txt /app/requirements.txt
 RUN pip install --upgrade pip && pip install -r /app/requirements.txt
 
-# Copy Django project
-COPY smarttransit/ /app/
-RUN chmod +x /app/scripts/render_entrypoint.sh
+# Copy Django project files from smarttransit/
+COPY . /app/
+RUN chmod +x /app/build.sh /app/scripts/render_entrypoint.sh
 
 # Collect static assets at build time using temporary build-only env values
 RUN DJANGO_SECRET_KEY="build-only-placeholder-secret-key-not-used-at-runtime-0123456789" \

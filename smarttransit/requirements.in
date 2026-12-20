@@ -15,5 +15,6 @@ python-dotenv>=1.1,<2
 # Server-side digital ticket QR codes (SVG, no image or Node.js toolchain).
 qrcode>=8.2,<9
 
-# Production static file serving for ASGI/Daphne deployments (Render).
+# Production static file serving and HTTP/WSGI server fallback for Render.
 whitenoise>=6.8,<7
+gunicorn>=23.0,<24

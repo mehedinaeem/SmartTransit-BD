@@ -6,7 +6,8 @@ from channels.routing import ProtocolTypeRouter, URLRouter
 from channels.security.websocket import AllowedHostsOriginValidator
 from django.core.asgi import get_asgi_application
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
+default_settings = "config.settings.production" if os.getenv("RENDER") else "config.settings.development"
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", default_settings)
 django_asgi_application = get_asgi_application()
 
 # Import model-dependent consumers only after Django's app registry is ready.

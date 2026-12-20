@@ -7,7 +7,8 @@ from dotenv import load_dotenv
 from .environment import env_bool, env_database_config, env_int, env_list, env_redis_url, env_required
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-if not env_bool("PYTHON_DOTENV_DISABLED", default=False):
+# On Render, configuration comes strictly from system environment variables.
+if not os.getenv("RENDER") and not env_bool("PYTHON_DOTENV_DISABLED", default=False):
     load_dotenv(BASE_DIR / ".env", override=False)
 
 SECRET_KEY = env_required("DJANGO_SECRET_KEY")
@@ -142,7 +143,10 @@ SPECTACULAR_SETTINGS = {
 }
 
 CHANNEL_LAYER_BACKEND = os.getenv("CHANNEL_LAYER_BACKEND", "redis").strip().lower()
-if CHANNEL_LAYER_BACKEND == "memory":
+_use_memory_channels = CHANNEL_LAYER_BACKEND == "memory" or (
+    bool(os.getenv("RENDER")) and not os.getenv("REDIS_URL", "").strip()
+)
+if _use_memory_channels:
     REDIS_URL = os.getenv("REDIS_URL", "")
     CHANNEL_REDIS_URL = REDIS_URL
     CHANNEL_LAYERS = {

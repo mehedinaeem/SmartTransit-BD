@@ -2,5 +2,6 @@
 import os
 from django.core.wsgi import get_wsgi_application
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.development")
+default_settings = "config.settings.production" if os.getenv("RENDER") else "config.settings.development"
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", default_settings)
 application = get_wsgi_application()

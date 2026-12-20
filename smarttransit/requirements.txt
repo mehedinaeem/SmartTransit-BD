@@ -77,6 +77,8 @@ drf-spectacular==0.30.0
     # via -r requirements.in
 drf-spectacular-sidecar==2026.10.1
     # via drf-spectacular
+gunicorn==23.0.0
+    # via -r requirements.in
 hyperlink==21.0.0
     # via
     #   autobahn
@@ -101,6 +103,7 @@ msgpack==1.2.4
     #   channels-redis
 packaging==26.3
     # via
+    #   gunicorn
     #   incremental
     #   kombu
 prompt-toolkit==3.0.53

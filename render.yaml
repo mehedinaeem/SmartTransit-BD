@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=https://render.com/schema/render.yaml.json
-# Render Blueprint for SmartTransit BD (Django + Channels/Daphne + PostGIS + Key Value)
+# Render Blueprint for SmartTransit BD — Free Tier (512 MB RAM, no paid resources)
+# Uses Docker runtime so GeoDjango/PostGIS (GDAL/GEOS/PROJ) and Daphne ASGI work cleanly.
 
 databases:
   - name: smarttransit-db
@@ -20,17 +21,25 @@ services:
     name: smarttransit-bd
     runtime: docker
     plan: free
+    branch: main
     region: singapore
+    rootDir: smarttransit
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health/
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.11"
       - key: DJANGO_SETTINGS_MODULE
         value: config.settings.production
       - key: PYTHON_DOTENV_DISABLED
         value: "1"
       - key: DJANGO_SECRET_KEY
         generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: smarttransit-bd.onrender.com
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        value: https://smarttransit-bd.onrender.com
       - key: DATABASE_URL
         fromDatabase:
           name: smarttransit-db
@@ -42,7 +51,7 @@ services:
           type: keyvalue
           name: smarttransit-redis
           property: connectionString
-      # Set to "false" once real users, vehicles, and routes are seeded in production.
+      # Set to "false" once production accounts and fleet records are seeded.
       - key: SMARTTRANSIT_DEMO_MODE
         value: "true"
       - key: DJANGO_LOG_LEVEL
