@@ -203,28 +203,46 @@
   function applySnapshot(snapshot) {
     if (!Array.isArray(snapshot.buses)) return;
     clockOffset = Date.parse(snapshot.server_time) - Date.now();
+
+    const incomingCodes = new Set(snapshot.buses.map((b) => b.vehicle_id));
+    for (const [code, bus] of buses) {
+      if (!incomingCodes.has(code)) {
+        if (bus.marker) map.removeLayer(bus.marker);
+        buses.delete(code);
+      }
+    }
+
     const switcher = byId("bus-select");
     const options = [];
     for (const incoming of snapshot.buses) {
       upsertBus(incoming);
       const label = incoming.route
         ? `${incoming.vehicle_id} · ${incoming.route.origin} → ${incoming.route.destination}`
-        : incoming.vehicle_id;
+        : `${incoming.vehicle_id} · Live GPS`;
       options.push(new Option(label, incoming.vehicle_id));
     }
     if (switcher) {
       switcher.replaceChildren(...options);
+      if (selectedCode && incomingCodes.has(selectedCode)) switcher.value = selectedCode;
     }
+
     const requested = new URLSearchParams(window.location.search).get("bus") || root.dataset.defaultBus;
-    if (!selectedCode) {
+    if (!selectedCode || !buses.has(selectedCode)) {
       if (requested && buses.has(requested)) {
-        selectBus(requested, false);
+        selectBus(requested, true);
       } else if (snapshot.buses.length) {
-        selectBus(snapshot.buses[0].vehicle_id, false);
+        selectBus(snapshot.buses[0].vehicle_id, true);
       }
     } else {
       renderMarkersState();
       updatePanel();
+    }
+
+    if (snapshot.is_demo_data) {
+      setStreamBadge("demo", "Demo Telemetry");
+    } else {
+      const anyLive = [...buses.values()].some((b) => !isStale(b.position));
+      setStreamBadge(anyLive ? "connected" : "connecting", anyLive ? "Live GPS" : "Waiting for GPS");
     }
   }
 
@@ -302,24 +320,49 @@
   // Keep relative timestamps ticking every second
   const tickTimer = setInterval(updatePanel, 1000);
 
-  // Connect live WebSocket when live backend stream is active; otherwise keep clean Demo status
+  // Poll /app/live/snapshot/ every 5s so live ESP32 GPS packets update the map for all viewers
+  let pollBusy = false;
+  async function pollSnapshot() {
+    if (pollBusy || !root.dataset.snapshotUrl) return;
+    pollBusy = true;
+    try {
+      const resp = await fetch(root.dataset.snapshotUrl, {
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (resp.ok && resp.headers.get("Content-Type")?.includes("application/json")) {
+        const fresh = await resp.json();
+        applySnapshot(fresh);
+      }
+    } catch {
+      // Transient poll failure; next interval retries automatically.
+    } finally {
+      pollBusy = false;
+    }
+  }
+  const pollTimer = setInterval(pollSnapshot, 5000);
+
+  // Also connect WebSocket for instant push updates when available
   let ws = null;
-  if (isDemo) {
-    setStreamBadge("demo", "Demo Telemetry");
-  } else if (window.TransitSocket) {
+  if (!isDemo && window.TransitSocket) {
     ws = new window.TransitSocket("/ws/vehicles/", {
       onStateChange: (state) => {
-        if (state === "connected") setStreamBadge("connected", "Live Stream");
-        else if (state === "connecting" || state === "reconnecting") setStreamBadge("connecting", "Connecting");
-        else setStreamBadge("disconnected", "Disconnected");
+        if (state === "connected") setStreamBadge("connected", "Live GPS");
       },
       onMessage: (event) => {
-        if (event?.type === "vehicle.location" && buses.has(event.vehicle_id)) {
-          const bus = buses.get(event.vehicle_id);
-          bus.position = event;
-          upsertBus(bus);
-          renderMarkersState();
-          updatePanel();
+        if (event?.type === "vehicle.location") {
+          if (buses.has(event.vehicle_id)) {
+            const bus = buses.get(event.vehicle_id);
+            bus.position = event;
+            if (event.satellites !== undefined) bus.satellites = event.satellites;
+            if (event.hdop !== undefined && event.hdop !== null) bus.hdop = Number(event.hdop).toFixed(2);
+            upsertBus(bus);
+            renderMarkersState();
+            updatePanel();
+          } else {
+            pollSnapshot();
+          }
         }
       },
     });
@@ -328,6 +371,7 @@
 
   window.addEventListener("pagehide", () => {
     clearInterval(tickTimer);
+    clearInterval(pollTimer);
     if (watchId !== null) navigator.geolocation.clearWatch(watchId);
     ws?.stop();
   });

@@ -13,9 +13,10 @@
   };
 
   const snapshot = JSON.parse(dataEl.textContent);
-  const buses = Array.isArray(snapshot.buses) ? snapshot.buses : [];
+  let buses = Array.isArray(snapshot.buses) ? snapshot.buses : [];
   let activeFilter = "ALL";
   let selectedCode = mapEl.dataset.defaultBus || (buses[0]?.vehicle_id ?? null);
+  let hasFittedOnce = false;
 
   const defaultCenter = Array.isArray(snapshot.center) ? snapshot.center : [24.7471, 90.4203];
   const defaultZoom = Number.isFinite(Number(snapshot.zoom)) ? Number(snapshot.zoom) : 13;
@@ -164,14 +165,16 @@
       markerByCode.set(bus.vehicle_id, marker);
     }
 
-    if (pts.length) {
-      map.fitBounds(L.latLngBounds(pts), { padding: [45, 45], maxZoom: 13 });
+    if (pts.length && !hasFittedOnce) {
+      hasFittedOnce = true;
+      map.fitBounds(L.latLngBounds(pts), { padding: [45, 45], maxZoom: 14 });
     }
   }
 
   document.querySelectorAll("[data-fleet-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeFilter = btn.dataset.fleetFilter || "ALL";
+      hasFittedOnce = false;
       document.querySelectorAll("[data-fleet-filter]").forEach((el) => {
         el.classList.toggle("is-active", el === btn);
       });
@@ -187,4 +190,41 @@
   if (selectedCode) {
     selectVehicle(selectedCode, false);
   }
+
+  // Poll /app/live/snapshot/ every 5s so live ESP32 telemetry updates markers & drawer automatically
+  const snapshotUrl = mapEl.dataset.snapshotUrl || "/app/live/snapshot/";
+  let pollBusy = false;
+  async function refreshFleet() {
+    if (pollBusy) return;
+    pollBusy = true;
+    try {
+      const resp = await fetch(snapshotUrl, {
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!resp.ok || !resp.headers.get("Content-Type")?.includes("application/json")) return;
+      const fresh = await resp.json();
+      if (!Array.isArray(fresh.buses)) return;
+      buses = fresh.buses;
+      if (!selectedCode || !buses.some((b) => b.vehicle_id === selectedCode)) {
+        selectedCode = buses[0]?.vehicle_id ?? null;
+      }
+      renderMarkers();
+      if (selectedCode) updateDrawer(buses.find((b) => b.vehicle_id === selectedCode));
+    } catch {
+      // Retry on next 5s tick
+    } finally {
+      pollBusy = false;
+    }
+  }
+  const pollTimer = setInterval(refreshFleet, 5000);
+  const tickTimer = setInterval(() => {
+    if (selectedCode) updateDrawer(buses.find((b) => b.vehicle_id === selectedCode));
+  }, 1000);
+
+  window.addEventListener("pagehide", () => {
+    clearInterval(pollTimer);
+    clearInterval(tickTimer);
+  });
 })();

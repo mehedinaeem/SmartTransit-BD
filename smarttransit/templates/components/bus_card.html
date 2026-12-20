@@ -23,12 +23,14 @@
   <div class="bus-row-metrics">
     <span class="bus-metric-item">
       {% include "partials/icon.html" with name="pin" %}
-      <span>{{ bus.distance_km }} km away</span>
+      <span>{% if bus.is_live_gps %}{{ bus.distance_km }}{% else %}{{ bus.distance_km }} km away{% endif %}</span>
     </span>
+    {% if bus.eta_minutes != None %}
     <span class="bus-metric-item">
       {% include "partials/icon.html" with name="clock" %}
       <strong>ETA {{ bus.eta_minutes }} min</strong>
     </span>
+    {% endif %}
     <span class="bus-metric-item">
       {% include "partials/icon.html" with name="seat" %}
       <strong>{{ bus.available_seats }} seats available</strong>

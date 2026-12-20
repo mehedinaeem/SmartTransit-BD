@@ -26,7 +26,7 @@ from apps.occupancy.presentation import build_seat_layout
 from apps.routes.models import Route
 from apps.trips.models import Trip
 from apps.trips.services import get_trip_seat_states
-from apps.vehicles.models import Vehicle
+from apps.vehicles.models import Vehicle, VehicleLocation
 
 from .access import display_user_info, frontend_view, public_passenger_view
 from .demo_data import (
@@ -64,23 +64,62 @@ def _greeting_for_now():
 @require_safe
 @public_passenger_view
 def passenger_home(request):
+    from .tracking import get_tracking_snapshot
+
     form = DestinationSearchForm(request.GET)
     form.is_valid()
     query = (form.cleaned_data.get("q") or "").strip().lower()
 
-    demo_buses = get_demo_fleet()[:3]
-    if query:
-        filtered = [
-            bus for bus in get_demo_fleet()
-            if query in bus["vehicle_code"].lower()
-            or query in bus["origin"].lower()
-            or query in bus["destination"].lower()
-            or query in bus["route_name"].lower()
-            or query in bus["next_stop"].lower()
-        ]
-        nearby_buses = filtered
+    has_real_vehicles = Vehicle.objects.filter(active=True).exclude(status=Vehicle.Status.RETIRED).exists()
+    is_demo_data = not has_real_vehicles
+
+    if has_real_vehicles:
+        snapshot = get_tracking_snapshot()
+        all_buses = []
+        for b in snapshot["buses"]:
+            pos = b["position"]
+            origin = b["route"]["origin"] if b["route"] else "Live GPS Tracker"
+            destination = b["route"]["destination"] if b["route"] else b["registration"]
+            route_name = b["route"]["name"] if b["route"] else "Real-time Telemetry"
+            all_buses.append({
+                "id": b["vehicle_id"],
+                "trip_id": b["trip_id"] or 1,
+                "vehicle_code": b["vehicle_id"],
+                "route_name": route_name,
+                "origin": origin,
+                "destination": destination,
+                "status_label": b["status_label"],
+                "approach_label": b["status_label"],
+                "badge_tone": "success" if b["status"] == "ON_ROUTE" else "info" if b["status"] == "STOPPED" else "warning",
+                "distance_km": f"{round(pos['speed'])} km/h" if pos else "No GPS",
+                "eta_minutes": b["eta_minutes"],
+                "available_seats": b["available_seats"] if b["available_seats"] is not None else b["capacity"],
+                "next_stop": b["next_stop"] or "",
+                "is_live_gps": pos is not None,
+            })
+        if query:
+            nearby_buses = [
+                bus for bus in all_buses
+                if query in bus["vehicle_code"].lower()
+                or query in bus["origin"].lower()
+                or query in bus["destination"].lower()
+                or query in bus["route_name"].lower()
+            ]
+        else:
+            nearby_buses = all_buses[:6]
     else:
-        nearby_buses = demo_buses
+        demo_buses = get_demo_fleet()[:3]
+        if query:
+            nearby_buses = [
+                bus for bus in get_demo_fleet()
+                if query in bus["vehicle_code"].lower()
+                or query in bus["origin"].lower()
+                or query in bus["destination"].lower()
+                or query in bus["route_name"].lower()
+                or query in bus["next_stop"].lower()
+            ]
+        else:
+            nearby_buses = demo_buses
 
     user_info = display_user_info(request)
     return render(
@@ -96,7 +135,7 @@ def passenger_home(request):
             "home_url": reverse("dashboard:passenger-home"),
             "quick_actions": get_passenger_quick_actions(),
             "nearby_buses": nearby_buses,
-            "is_demo_data": not Vehicle.objects.exists(),
+            "is_demo_data": is_demo_data,
         },
     )
 
@@ -457,8 +496,19 @@ def operator_fleet(request):
     if not snapshot["buses"]:
         snapshot = get_demo_tracking_snapshot()
         is_demo_data = True
+        fleet = get_demo_fleet()
+    else:
+        fleet = [
+            {
+                "vehicle_code": b["vehicle_id"],
+                "origin": b["route"]["origin"] if b["route"] else "Live GPS",
+                "destination": b["route"]["destination"] if b["route"] else b["registration"],
+                "status": b["status"],
+                "status_label": b["status_label"],
+            }
+            for b in snapshot["buses"]
+        ]
 
-    fleet = get_demo_fleet()
     status_counts = {
         "ALL": len(snapshot["buses"]),
         "ON_ROUTE": sum(1 for b in snapshot["buses"] if b.get("status") == "ON_ROUTE"),
@@ -483,30 +533,49 @@ def operator_fleet(request):
 @require_safe
 @frontend_view(Capability.VIEW_FLEET)
 def operator_vehicles(request):
+    from django.db.models import OuterRef, Subquery
+
     query = (request.GET.get("q") or "").strip()
     status_filter = (request.GET.get("status") or "ALL").upper()
     route_filter = (request.GET.get("route") or "").strip()
 
-    db_vehicles = list(Vehicle.objects.all().order_by("vehicle_code"))
+    now = timezone.now()
+    latest_gps = VehicleLocation.objects.filter(
+        vehicle_id=OuterRef("pk"),
+        gps_fix=True,
+        received_at__lte=now,
+    ).order_by("-gps_timestamp", "-received_at", "-id")
+
+    db_vehicles = list(
+        Vehicle.objects.all()
+        .annotate(
+            latest_speed=Subquery(latest_gps.values("speed_kmh")[:1]),
+            latest_gps_ts=Subquery(latest_gps.values("gps_timestamp")[:1]),
+        )
+        .order_by("vehicle_code")
+    )
     is_demo_data = False
     rows = []
 
     if db_vehicles:
         for v in db_vehicles:
+            age = max(0, int((now - v.latest_gps_ts).total_seconds())) if v.latest_gps_ts else None
+            gps_live = age is not None and age < settings.GPS_STALE_AFTER_SECONDS
             rows.append({
                 "id": str(v.pk),
                 "vehicle_code": v.vehicle_code,
                 "registration_number": v.registration_number,
                 "route": "Assigned in Trips",
-                "status": v.status,
+                "status": "ON_ROUTE" if (gps_live and v.latest_speed and float(v.latest_speed) >= 1) else "STOPPED" if gps_live else "OFFLINE",
                 "status_label": v.get_status_display(),
-                "badge_tone": "success" if v.status == Vehicle.Status.IN_SERVICE else "warning" if v.status == Vehicle.Status.MAINTENANCE else "neutral",
+                "badge_tone": "success" if gps_live else "warning" if v.status == Vehicle.Status.MAINTENANCE else "neutral",
                 "occupancy": f"— / {v.capacity}",
                 "occupancy_pct": 0,
-                "speed_kmh": None,
-                "gps_status": "Awaiting GPS",
-                "gps_tone": "neutral",
-                "last_update": v.updated_at,
+                "speed_kmh": round(float(v.latest_speed), 1) if v.latest_speed is not None else None,
+                "gps_status": "Live" if gps_live else "Stale" if age is not None else "No GPS",
+                "gps_tone": "success" if gps_live else "warning" if age is not None else "neutral",
+                "last_update": v.latest_gps_ts or v.updated_at,
+                "gps_age_seconds": age,
                 "trip_id": 1,
             })
     else:
