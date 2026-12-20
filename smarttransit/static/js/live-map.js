@@ -267,26 +267,23 @@
     }
   });
 
-  byId("recenter-map")?.addEventListener("click", () => {
-    if (!navigator.geolocation) {
-      window.SmartTransit?.toast("Geolocation is not supported by this browser.", { level: "warning" });
-      return;
+  const recenterBtn = byId("recenter-map");
+  function startGeolocation(highAccuracy) {
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
     }
-    if (passengerMarker) {
-      setFollowing(false);
-      map.setView(passengerMarker.getLatLng(), 15, { animate: true });
-      return;
-    }
-    if (watchId !== null) return;
+    if (recenterBtn) recenterBtn.disabled = true;
     watchId = navigator.geolocation.watchPosition(
       ({ coords }) => {
+        if (recenterBtn) recenterBtn.disabled = false;
         const pt = [coords.latitude, coords.longitude];
         if (!passengerMarker) {
           accuracyCircle = L.circle(pt, {
             radius: Math.min(coords.accuracy, 250),
             color: "#1473E6",
             weight: 1,
-            fillOpacity: 0.1,
+            fillOpacity: 0.12,
           }).addTo(map);
           passengerMarker = L.circleMarker(pt, {
             radius: 7,
@@ -297,21 +294,46 @@
           })
             .bindTooltip("Your location")
             .addTo(map);
-          map.setView(pt, 14, { animate: true });
+          setFollowing(false);
+          map.setView(pt, 15, { animate: true });
         } else {
           passengerMarker.setLatLng(pt);
-          accuracyCircle.setLatLng(pt);
+          accuracyCircle.setLatLng(pt).setRadius(Math.min(coords.accuracy, 250));
         }
       },
-      () => {
-        window.SmartTransit?.toast("Location permission denied or unavailable.", { level: "warning" });
+      (err) => {
         if (watchId !== null) {
           navigator.geolocation.clearWatch(watchId);
           watchId = null;
         }
+        // On desktop browsers without GPS hardware, retry with network/Wi-Fi accuracy.
+        if (highAccuracy && err.code !== 1) {
+          startGeolocation(false);
+          return;
+        }
+        if (recenterBtn) recenterBtn.disabled = false;
+        const msg =
+          err.code === 1
+            ? "Location permission denied. Allow location access in your browser."
+            : "Could not determine your location right now. Try again.";
+        window.SmartTransit?.toast(msg, { level: "warning" });
       },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+      { enableHighAccuracy: highAccuracy, timeout: highAccuracy ? 8000 : 15000, maximumAge: 30000 }
     );
+  }
+
+  recenterBtn?.addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      window.SmartTransit?.toast("Geolocation is not supported by this browser.", { level: "warning" });
+      return;
+    }
+    if (passengerMarker) {
+      setFollowing(false);
+      map.setView(passengerMarker.getLatLng(), 15, { animate: true });
+      return;
+    }
+    if (watchId !== null) return;
+    startGeolocation(true);
   });
 
   applySnapshot(initial);
