@@ -17,12 +17,24 @@
   let activeFilter = "ALL";
   let selectedCode = mapEl.dataset.defaultBus || (buses[0]?.vehicle_id ?? null);
 
-  const map = L.map(mapEl, { zoomControl: false }).setView([23.8103, 90.4125], 11);
+  const defaultCenter = Array.isArray(snapshot.center) ? snapshot.center : [24.7471, 90.4203];
+  const defaultZoom = Number.isFinite(Number(snapshot.zoom)) ? Number(snapshot.zoom) : 13;
+  const fallbackTileUrl = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+  const fallbackAttribution = 'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; OpenStreetMap contributors';
+
+  const map = L.map(mapEl, { zoomControl: false }).setView(defaultCenter, defaultZoom);
   L.control.zoom({ position: "topright" }).addTo(map);
-  L.tileLayer(snapshot.tile_url || "https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  const primaryTileUrl = snapshot.tile_url || fallbackTileUrl;
+  let switchedToFallback = primaryTileUrl === fallbackTileUrl;
+  const tileLayer = L.tileLayer(primaryTileUrl, {
     maxZoom: 19,
-    attribution: snapshot.tile_attribution || "&copy; OpenStreetMap contributors",
+    attribution: snapshot.tile_attribution || fallbackAttribution,
   }).addTo(map);
+  tileLayer.on("tileerror", () => {
+    if (switchedToFallback) return;
+    switchedToFallback = true;
+    tileLayer.setUrl(fallbackTileUrl);
+  });
 
   const markersLayer = L.layerGroup().addTo(map);
   const routeLayer = L.layerGroup().addTo(map);

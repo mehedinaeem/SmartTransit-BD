@@ -23,12 +23,24 @@
   const staleAfter = initial.stale_after_seconds || 120;
   let clockOffset = Date.parse(initial.server_time) - Date.now();
 
-  const map = L.map("vehicle-map", { zoomControl: false }).setView([23.8103, 90.4125], 11);
+  const defaultCenter = Array.isArray(initial.center) ? initial.center : [24.7471, 90.4203];
+  const defaultZoom = Number.isFinite(Number(initial.zoom)) ? Number(initial.zoom) : 13;
+  const fallbackTileUrl = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+  const fallbackAttribution = 'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; OpenStreetMap contributors';
+
+  const map = L.map("vehicle-map", { zoomControl: false }).setView(defaultCenter, defaultZoom);
   L.control.zoom({ position: "topright" }).addTo(map);
-  L.tileLayer(initial.tile_url || "https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  const primaryTileUrl = initial.tile_url || fallbackTileUrl;
+  let switchedToFallback = primaryTileUrl === fallbackTileUrl;
+  const tileLayer = L.tileLayer(primaryTileUrl, {
     maxZoom: 19,
-    attribution: initial.tile_attribution || "&copy; OpenStreetMap contributors",
+    attribution: initial.tile_attribution || fallbackAttribution,
   }).addTo(map);
+  tileLayer.on("tileerror", () => {
+    if (switchedToFallback) return;
+    switchedToFallback = true;
+    tileLayer.setUrl(fallbackTileUrl);
+  });
 
   const routeLayer = L.layerGroup().addTo(map);
   const buses = new Map();
